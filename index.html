@@ -1,0 +1,1950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rozina — Perfumer's Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================== TOKENS ============================== */
+:root{
+  --canvas:#E7E3DA;        /* bench surface, soft greige */
+  --panel:#FCFBF8;         /* label paper */
+  --panel-2:#F4F1EA;       /* recessed paper */
+  --ink:#211C18;           /* dark roast */
+  --ink-soft:#6E665B;      /* secondary */
+  --ink-faint:#9C9488;     /* tertiary / placeholder */
+  --line:#DCD5C8;          /* hairlines */
+  --line-strong:#C8BFAE;
+  --orris:#6E4A8E;         /* signature accent — orris/iris violet */
+  --orris-soft:#EFE9F3;
+  --brass:#A8854E;         /* restrained luxe metal */
+  --ok:#2E7D5B;            /* vetiver green */
+  --ok-soft:#E2F0E8;
+  --warn:#BE7A12;          /* saffron amber */
+  --warn-soft:#F8ECD5;
+  --over:#AE3B36;          /* deep red */
+  --over-soft:#F6E0DE;
+  --info:#3C6E8F;
+  --info-soft:#E2EDF3;
+  --shadow:0 1px 2px rgba(33,28,24,.06), 0 8px 24px -12px rgba(33,28,24,.18);
+  --radius:10px;
+  --radius-s:7px;
+  --display:"Fraunces","Hoefler Text",Georgia,serif;
+  --ui:"Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono","SF Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(120% 80% at 50% -10%, #EEEAE1 0%, var(--canvas) 60%) fixed;
+  color:var(--ink);
+  font-family:var(--ui);
+  font-size:14px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
+::placeholder{color:var(--ink-faint)}
+:focus-visible{outline:2px solid var(--orris);outline-offset:2px;border-radius:4px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ============================== SHELL ============================== */
+.app{display:grid;grid-template-columns:288px 1fr;grid-template-rows:auto 1fr;
+  grid-template-areas:"top top" "rail main";height:100vh;min-height:0}
+.topbar{grid-area:top;display:flex;align-items:center;gap:18px;
+  padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line-strong)}
+.brand{display:flex;align-items:baseline;gap:11px;min-width:0}
+.brand .seal{width:30px;height:30px;border-radius:50%;flex:none;align-self:center;
+  border:1.5px solid var(--brass);display:grid;place-items:center;
+  font-family:var(--display);font-weight:600;font-size:15px;color:var(--brass);
+  background:radial-gradient(circle at 50% 35%,#fff,var(--panel-2))}
+.brand h1{font-family:var(--display);font-weight:500;font-size:20px;margin:0;
+  letter-spacing:.2px;white-space:nowrap}
+.brand .sub{font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--ink-soft);white-space:nowrap}
+.topbar .spacer{flex:1}
+.savechip{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft);
+  padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel-2);white-space:nowrap}
+.savechip .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.savechip.dirty .dot{background:var(--warn)}
+.savechip.off .dot{background:var(--ink-faint)}
+.savechip.cloud.ok .dot{background:var(--ok)}
+.savechip.cloud.warn .dot{background:var(--warn);animation:bnc 1s infinite}
+.savechip.cloud.over .dot{background:var(--over)}
+.savechip.cloud.off{display:none !important}
+.sync-box{border:1px solid var(--line);border-radius:10px;padding:14px 15px;margin-bottom:16px;background:var(--panel)}
+.sync-box.on{border-color:#bfe0cf;background:linear-gradient(0deg,var(--ok-soft),var(--panel) 60%)}
+.sync-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.sync-head .stt{font-weight:600;font-size:14px;flex:1}
+.sync-dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
+.sync-dot.ok{background:var(--ok)} .sync-dot.err{background:var(--over)}
+.sync-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.sync-row input{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2);font-family:var(--mono);font-size:12px}
+.sync-steps{font-size:12px;color:var(--ink-soft);line-height:1.6;margin:6px 0 0;padding-left:18px}
+.sync-steps a{color:var(--orris);font-weight:600;text-decoration:none}
+.sync-steps a:hover{text-decoration:underline}
+.sync-note{font-size:11.5px;color:var(--ink-soft);line-height:1.5;margin-top:9px;border-top:1px solid var(--line);padding-top:9px}
+.sync-note b{color:var(--ink)}
+
+/* buttons */
+.btn{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);
+  padding:7px 13px;border-radius:var(--radius-s);font-size:13px;font-weight:500;
+  display:inline-flex;align-items:center;gap:7px;transition:.14s ease;white-space:nowrap}
+.btn:hover{border-color:var(--ink-soft);background:#fff}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--orris);border-color:var(--orris);color:#fff}
+.btn.primary:hover{background:#5d3d79}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-soft)}
+.btn.ghost:hover{background:var(--panel-2);color:var(--ink)}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn.icon{padding:6px;width:30px;height:30px;justify-content:center}
+.btn svg{width:15px;height:15px}
+
+/* ============================== RAIL ============================== */
+.rail{grid-area:rail;background:var(--panel);border-right:1px solid var(--line-strong);
+  display:flex;flex-direction:column;min-height:0}
+.rail-head{padding:15px 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.rail-head .lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft)}
+.rail-search{padding:0 12px 10px}
+.rail-search input{width:100%;padding:7px 10px;border:1px solid var(--line);
+  border-radius:var(--radius-s);background:var(--panel-2)}
+.flist{overflow:auto;padding:0 8px 12px;flex:1}
+.fcard{padding:10px 11px;border:1px solid transparent;border-radius:var(--radius-s);
+  margin-bottom:5px;cursor:pointer;transition:.12s}
+.fcard:hover{background:var(--panel-2)}
+.fcard.active{background:var(--orris-soft);border-color:#dccfe6}
+.fcard .row1{display:flex;align-items:center;gap:8px}
+.fcard .nm{font-weight:600;font-size:13.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcard .meta{font-size:11.5px;color:var(--ink-soft);margin-top:3px;display:flex;gap:9px;flex-wrap:wrap}
+.cdot{width:8px;height:8px;border-radius:50%;flex:none}
+.cdot.ok{background:var(--ok)} .cdot.warn{background:var(--warn)}
+.cdot.over{background:var(--over)} .cdot.none{background:var(--line-strong)}
+.rail-foot{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;flex-wrap:wrap}
+
+/* ============================== MAIN ============================== */
+.main{grid-area:main;overflow:auto;min-height:0}
+.sheet{max-width:1180px;margin:0 auto;padding:22px 26px 90px}
+
+/* header card */
+.fhead{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px 20px;margin-bottom:16px}
+.fhead .title-row{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.fname{font-family:var(--display);font-weight:500;font-size:27px;border:none;background:transparent;
+  width:100%;padding:2px 0;letter-spacing:.2px}
+.fname:focus{outline:none;border-bottom:1px solid var(--orris)}
+.farabic{font-family:var(--display);font-size:17px;color:var(--ink-soft);border:none;background:transparent;
+  width:100%;padding:1px 0;direction:rtl;text-align:right}
+.farabic:focus{outline:none}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:11px 16px;margin-top:15px}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)}
+.field input,.field select{padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2)}
+.field input:focus,.field select:focus{background:#fff;border-color:var(--orris);outline:none}
+
+/* product strip */
+.pstrip{display:flex;gap:0;flex-wrap:wrap;margin-top:15px;border:1px solid var(--line);
+  border-radius:var(--radius-s);overflow:hidden;background:var(--panel-2)}
+.pstrip .cell{flex:1;min-width:120px;padding:10px 13px;border-right:1px solid var(--line)}
+.pstrip .cell:last-child{border-right:none}
+.pstrip .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.pstrip .v{font-family:var(--mono);font-size:15px;font-weight:500;margin-top:2px;display:flex;align-items:baseline;gap:3px}
+.pstrip select,.pstrip input{border:none;background:transparent;font-family:var(--mono);font-size:15px;
+  font-weight:500;width:100%;padding:0;color:var(--ink)}
+.pstrip select:focus,.pstrip input:focus{outline:none}
+.pstrip .u{font-size:11px;color:var(--ink-soft);font-family:var(--ui)}
+
+/* ============================== TABLE ============================== */
+.tablecard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.tbar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tbar h2{font-family:var(--display);font-weight:500;font-size:17px;margin:0;flex:1}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;overflow:hidden}
+.seg button{border:none;background:transparent;padding:5px 12px;font-size:12px;color:var(--ink-soft)}
+.seg button.on{background:var(--ink);color:#fff}
+.scroller{overflow-x:auto}
+table.formula{width:100%;border-collapse:collapse;min-width:760px}
+table.formula thead th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);
+  font-weight:600;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--panel-2);position:sticky;top:0;z-index:1}
+table.formula thead th.l{text-align:left}
+table.formula tbody td{padding:5px 10px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:right}
+table.formula tbody td.l{text-align:left}
+table.formula tbody tr:hover{background:#fbf9f4}
+.rownum{color:var(--ink-faint);font-family:var(--mono);font-size:12px;width:30px}
+.mat-cell{min-width:200px}
+.mat-input{width:100%;border:1px solid transparent;background:transparent;padding:5px 7px;border-radius:6px;font-weight:500;font-size:13.5px}
+.mat-input:hover{border-color:var(--line)}
+.mat-input:focus{border-color:var(--orris);background:#fff;outline:none}
+.mat-tags{display:flex;gap:5px;margin-top:2px;flex-wrap:wrap}
+.tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--panel-2);color:var(--ink-soft);
+  border:1px solid var(--line);letter-spacing:.03em}
+.tag.t{color:#9a6a1f;background:#fbf2df;border-color:#eeddb8}
+.tag.h{color:#8a3d6b;background:#f7e6f0;border-color:#ebcadd}
+.tag.b{color:#5a513f;background:#efe9dd;border-color:#ddd2bd}
+.num-input{width:74px;border:1px solid var(--line);background:var(--panel-2);padding:5px 7px;border-radius:6px;
+  text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.num-input:focus{background:#fff;border-color:var(--orris);outline:none}
+.num-input.locked{background:transparent;border-color:transparent;color:var(--ink-soft)}
+.derived{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-soft);font-size:12.5px}
+.derived.strong{color:var(--ink)}
+
+/* compliance gauge */
+.gauge-cell{min-width:172px;text-align:left}
+.gauge{display:flex;align-items:center;gap:8px}
+.bar{position:relative;flex:1;height:8px;border-radius:5px;background:var(--panel-2);overflow:hidden;border:1px solid var(--line)}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .25s ease,background .2s}
+.bar .tick{position:absolute;top:-2px;bottom:-2px;width:1.5px;background:var(--ink);opacity:.45}
+.gstatus{font-size:11px;font-family:var(--mono);white-space:nowrap;min-width:42px;text-align:right}
+.chip{font-size:10.5px;padding:2px 8px;border-radius:999px;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.over{background:var(--over-soft);color:var(--over)}
+.chip.info{background:var(--info-soft);color:var(--info)}
+.chip.none{background:var(--panel-2);color:var(--ink-faint)}
+.row-del{opacity:0;color:var(--ink-faint);border:none;background:transparent;padding:4px;border-radius:5px}
+tr:hover .row-del{opacity:1}
+.row-del:hover{background:var(--over-soft);color:var(--over)}
+.expand-btn{border:none;background:transparent;color:var(--ink-faint);padding:2px 5px;font-family:var(--mono)}
+.detail-row td{background:var(--panel-2);padding:12px 16px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+.addrow{padding:11px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+
+/* totals */
+.totals{display:flex;flex-wrap:wrap;gap:0;border-top:2px solid var(--line-strong);background:var(--panel-2)}
+.totals .t{flex:1;min-width:118px;padding:11px 16px;border-right:1px solid var(--line)}
+.totals .t:last-child{border-right:none}
+.totals .tk{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.totals .tv{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:2px}
+.totals .tv small{font-size:11px;color:var(--ink-soft);font-weight:400;font-family:var(--ui)}
+.pct-off{color:var(--over)} .pct-on{color:var(--ok)}
+
+/* panels grid */
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:880px){.panels{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel h3{font-family:var(--display);font-weight:500;font-size:16px;margin:0;padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.panel .pbody{padding:14px 16px}
+.verdict{margin-left:auto;font-size:12px}
+
+/* IFRA aggregation list */
+.agg{display:flex;flex-direction:column;gap:9px}
+.agg-row{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:center}
+.agg-row .an{font-weight:500}
+.agg-row .src{font-size:11px;color:var(--ink-soft)}
+.agg-row .ag-bar{grid-column:1/-1}
+.empty{color:var(--ink-soft);font-size:13px;padding:6px 0}
+
+/* pyramid */
+.pyr{display:flex;flex-direction:column;gap:10px}
+.pyr-row{display:flex;align-items:center;gap:10px}
+.pyr-row .pl{width:54px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.pyr-bar{flex:1;height:22px;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex}
+.pyr-seg{height:100%;font-size:10px;color:#fff;display:flex;align-items:center;padding:0 6px;white-space:nowrap;font-family:var(--mono)}
+.fam-list{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.fam-row{display:flex;align-items:center;gap:9px;font-size:12.5px}
+.fam-sw{width:11px;height:11px;border-radius:3px;flex:none}
+.fam-bar{flex:1;height:6px;background:var(--panel-2);border-radius:4px;overflow:hidden}
+.fam-bar i{display:block;height:100%}
+.fam-pct{font-family:var(--mono);font-size:12px;color:var(--ink-soft);width:46px;text-align:right}
+
+/* notes */
+.notes-area{width:100%;min-height:70px;border:1px solid var(--line);border-radius:var(--radius-s);
+  padding:10px 12px;background:var(--panel-2);resize:vertical;line-height:1.5}
+.notes-area:focus{background:#fff;border-color:var(--orris);outline:none}
+
+/* ============================== MODAL ============================== */
+.scrim{position:fixed;inset:0;background:rgba(33,28,24,.42);display:none;z-index:50;
+  align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.scrim.open{display:flex}
+.modal{background:var(--panel);border-radius:14px;box-shadow:0 30px 80px -20px rgba(33,28,24,.5);
+  width:100%;max-width:900px;overflow:hidden;animation:pop .18s ease}
+@keyframes pop{from{transform:translateY(8px) scale(.99);opacity:0}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-family:var(--display);font-weight:500;font-size:21px;margin:0;flex:1}
+.modal-body{padding:18px 20px;max-height:66vh;overflow:auto}
+.modal-foot{padding:13px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;background:var(--panel-2)}
+.lib-search{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:14px;background:var(--panel-2)}
+table.lib{width:100%;border-collapse:collapse}
+table.lib th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);text-align:left;padding:7px 9px;border-bottom:1px solid var(--line)}
+table.lib td{padding:6px 9px;border-bottom:1px solid var(--line);font-size:12.5px}
+table.lib td.r{text-align:right;font-family:var(--mono)}
+.lib-edit input,.lib-edit select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);width:100%}
+.const-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.const-item{display:flex;gap:7px;align-items:center}
+.const-item select{flex:1}
+.const-item input{width:80px}
+.help{font-size:12px;color:var(--ink-soft);line-height:1.55}
+.help code{background:var(--panel-2);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11px}
+.banner{background:var(--info-soft);border:1px solid #cfe0ea;border-radius:8px;padding:11px 14px;font-size:12.5px;color:#2c4f63;margin-bottom:14px;line-height:1.5}
+.banner b{color:#1f3a49}
+.banner.warnb{background:var(--warn-soft);border-color:#eedcb8;color:#7a560f}
+.dropzone{border:2px dashed var(--line-strong);border-radius:12px;padding:34px 20px;text-align:center;
+  background:var(--panel-2);transition:.15s;cursor:pointer}
+.dropzone:hover,.dropzone.over{border-color:var(--orris);background:var(--orris-soft)}
+.dropzone .dz-ic{width:34px;height:34px;color:var(--brass);margin-bottom:8px}
+.dropzone h4{font-family:var(--display);font-weight:500;font-size:18px;margin:0 0 4px}
+.dropzone p{margin:0;color:var(--ink-soft);font-size:12.5px}
+.imp-setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px 14px;margin:4px 0 16px}
+.imp-radio{display:flex;gap:8px;flex-wrap:wrap}
+.imp-radio label{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 11px;border:1px solid var(--line);
+  border-radius:999px;background:var(--panel-2);cursor:pointer}
+.imp-radio input{accent-color:var(--orris)}
+.imp-radio label.on{border-color:var(--orris);background:var(--orris-soft);color:var(--orris);font-weight:600}
+.map-wrap{border:1px solid var(--line);border-radius:9px;overflow:auto;max-height:300px}
+table.maptab{width:100%;border-collapse:collapse;font-size:12px}
+table.maptab th{position:sticky;top:0;background:var(--panel-2);padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;z-index:1}
+table.maptab th select{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff;font-weight:600}
+table.maptab th .orig{font-size:10px;color:var(--ink-faint);font-weight:400;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+table.maptab td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+table.maptab td.matched{color:var(--ok)} table.maptab td.ifra{color:var(--orris)}
+.map-legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink-soft);margin-top:8px;flex-wrap:wrap}
+.map-legend b{font-weight:600}
+.dot-ok{color:var(--ok)} .dot-ifra{color:var(--orris)}
+/* co-perfumer */
+.cp-intro{text-align:center;padding:14px 10px 6px}
+.cp-intro h4{font-family:var(--display);font-weight:500;font-size:19px;margin:0 0 4px}
+.cp-intro p{margin:0 auto;max-width:480px;color:var(--ink-soft);font-size:12.5px;line-height:1.55}
+.cp-chips{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 10px}
+.cp-chip{font-size:12px;padding:6px 11px;border:1px solid var(--line-strong);border-radius:999px;background:var(--panel);color:var(--ink-soft);transition:.12s}
+.cp-chip:hover{border-color:var(--ink-soft);color:var(--ink)}
+.cp-chip.on{background:var(--orris);border-color:var(--orris);color:#fff}
+.cp-composer{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.cp-ta{width:100%;min-height:58px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel-2);resize:vertical;line-height:1.5;font-size:13px}
+.cp-ta:focus{background:#fff;border-color:var(--orris);outline:none}
+.cp-thread{display:flex;flex-direction:column;gap:14px;margin-bottom:6px}
+.cp-msg{max-width:100%}
+.cp-user{align-self:flex-end;background:var(--orris-soft);border:1px solid #dccfe6;border-radius:12px 12px 4px 12px;padding:9px 13px;font-size:13px;max-width:80%}
+.cp-asst{align-self:flex-start;width:100%}
+.cp-verdict{font-family:var(--display);font-size:16px;font-weight:500;line-height:1.4;padding:11px 14px;background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:9px;margin-bottom:11px}
+.cp-sec-l{font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft);margin:12px 0 6px}
+.cp-comments{display:flex;flex-direction:column;gap:7px}
+.cp-comment{font-size:13px;line-height:1.5;padding-left:15px;position:relative}
+.cp-comment::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--brass)}
+.cp-edit{display:grid;grid-template-columns:auto 1fr auto;gap:4px 11px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;background:var(--panel)}
+.cp-edit .badge{grid-row:1/3;align-self:center;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.cp-edit.add .badge{background:var(--ok-soft);color:var(--ok)}
+.cp-edit.remove .badge{background:var(--over-soft);color:var(--over)}
+.cp-edit.adjust .badge{background:var(--warn-soft);color:var(--warn)}
+.cp-edit.substitute .badge{background:var(--orris-soft);color:var(--orris)}
+.cp-edit .ehead{font-weight:600;font-size:13.5px}
+.cp-edit .ehead .amt{font-family:var(--mono);font-weight:500;color:var(--ink-soft);font-size:12.5px;margin-left:6px}
+.cp-edit .ereason{grid-column:2;font-size:12.5px;color:var(--ink-soft);line-height:1.45}
+.cp-edit .eapply{grid-row:1/3;align-self:center}
+.cp-edit.done{opacity:.6}
+.cp-dir{font-size:13px;line-height:1.55;padding:11px 14px;background:var(--orris-soft);border:1px solid #dccfe6;border-radius:9px;margin-top:6px}
+.cp-thinking{display:flex;gap:6px;align-items:center;color:var(--ink-soft);font-size:13px;padding:8px 0}
+.cp-thinking .d{width:7px;height:7px;border-radius:50%;background:var(--orris);animation:bnc 1s infinite}
+.cp-thinking .d:nth-child(2){animation-delay:.15s}.cp-thinking .d:nth-child(3){animation-delay:.3s}
+@keyframes bnc{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.cp-raw{font-size:13px;line-height:1.55;white-space:pre-wrap}
+.cp-err{background:var(--over-soft);border:1px solid #e8c7c4;color:#7a2f2b;border-radius:9px;padding:11px 14px;font-size:12.5px;line-height:1.5}
+/* performance panel */
+.perf-tiles{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:16px;background:var(--panel-2)}
+.perf-tile{flex:1;min-width:120px;padding:11px 14px;border-right:1px solid var(--line)}
+.perf-tile:last-child{border-right:none}
+.perf-tile .pk{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+.perf-tile .pv{font-family:var(--display);font-size:19px;font-weight:500;margin:2px 0 1px}
+.perf-tile .ps{font-size:11px;color:var(--ink-soft);font-family:var(--mono)}
+.perf-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px}
+@media(max-width:760px){.perf-grid{grid-template-columns:1fr}}
+.dry-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft);margin-top:8px}
+.dry-legend span{display:flex;align-items:center;gap:5px}
+.dry-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.imp-list{display:flex;flex-direction:column;gap:7px}
+.imp-row{display:grid;grid-template-columns:minmax(90px,1.3fr) 1fr auto;grid-template-areas:"name bar fig" "mass mass mass";gap:2px 9px;align-items:center}
+.imp-name{grid-area:name;font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp-bar{grid-area:bar;height:7px;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.imp-bar i{display:block;height:100%}
+.imp-fig{grid-area:fig;font-size:12px;font-weight:600}
+.imp-mass{grid-area:mass;font-size:10.5px;color:var(--ink-faint)}
+
+/* toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.22s;z-index:80;box-shadow:0 12px 30px -8px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* responsive shell */
+@media(max-width:780px){
+  .app{grid-template-columns:1fr;grid-template-areas:"top" "main"}
+  .rail{position:fixed;left:0;top:0;bottom:0;width:280px;z-index:40;transform:translateX(-100%);transition:.2s;box-shadow:var(--shadow)}
+  .rail.open{transform:none}
+  .menu-toggle{display:inline-flex !important}
+}
+.menu-toggle{display:none}
+
+/* print bench sheet */
+@media print{
+  body{background:#fff}
+  .topbar,.rail,.tbar .seg,.addrow,.row-del,.expand-btn,.menu-toggle,.notes-hint,
+  .seg,#fab,.no-print{display:none !important}
+  .app{display:block;height:auto}
+  .main{overflow:visible}
+  .sheet{max-width:none;padding:0}
+  .fhead,.tablecard,.panel,.panels{box-shadow:none;border-color:#ccc;break-inside:avoid}
+  .num-input,.mat-input{border-color:transparent !important;background:transparent !important}
+}
+.reduced *{animation:none !important;transition:none !important}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <button class="btn icon menu-toggle" id="menuToggle" title="Formulas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="brand">
+      <span class="seal">R</span>
+      <div>
+        <h1>Perfumer's Workbench</h1>
+        <div class="sub">Rozina Parfums · Formulation &amp; IFRA Control</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="savechip" id="saveChip"><span class="dot"></span><span id="saveTxt">Saved</span></div>
+    <div class="savechip cloud" id="cloudChip" style="display:none"><span class="dot"></span><span class="ctxt">Cloud</span></div>
+    <button class="btn" id="importBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3v4a1 1 0 0 0 1 1h4M12 18v-6m0 0-2.5 2.5M12 12l2.5 2.5"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>
+      Import formula
+    </button>
+    <button class="btn" id="libBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v15"/></svg>
+      Materials
+    </button>
+    <button class="btn" id="dataBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Backup
+    </button>
+  </header>
+
+  <!-- RAIL -->
+  <aside class="rail" id="rail">
+    <div class="rail-head">
+      <span class="lbl">Formulas</span>
+      <button class="btn sm primary" id="newBtn">+ New</button>
+    </div>
+    <div class="rail-search"><input id="railSearch" placeholder="Search formulas…"></div>
+    <div class="flist" id="flist"></div>
+    <div class="rail-foot">
+      <button class="btn sm ghost" id="dupBtn">Duplicate</button>
+      <button class="btn sm ghost" id="verBtn">New version</button>
+      <button class="btn sm ghost" id="delBtn" style="margin-left:auto;color:var(--over)">Delete</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <div class="sheet" id="sheet"><!-- rendered --></div>
+  </main>
+</div>
+
+<!-- MATERIALS LIBRARY MODAL -->
+<div class="scrim" id="libScrim">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="libTitle">Materials Library</h2>
+      <button class="btn sm" id="libAddBtn">+ Add material</button>
+      <button class="btn icon ghost" data-close="libScrim">✕</button>
+    </div>
+    <div class="modal-body" id="libBody"></div>
+    <div class="modal-foot">
+      <span class="help" style="margin-right:auto">Materials here autofill into formulas. Add IFRA limits &amp; the restricted constituents inside your naturals — the engine aggregates them across the whole formula.</span>
+      <button class="btn" data-close="libScrim">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP MODAL -->
+<div class="scrim" id="dataScrim">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-head"><h2>Backup &amp; transfer</h2><button class="btn icon ghost" data-close="dataScrim">✕</button></div>
+    <div class="modal-body">
+      <div class="sync-box" id="syncPanel"></div>
+      <div class="banner" id="storageNote"></div>
+      <p class="help" style="margin-bottom:14px">Your work lives in this browser. Export a backup file to keep it safe, move it to another device, or archive a finished project. Importing merges the file's formulas and materials into your workbench.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn primary" id="exportJson">↓ Export full backup (.json)</button>
+        <button class="btn" id="importJsonBtn">↑ Import backup</button>
+        <button class="btn" id="exportCsv">↓ Current formula (.csv)</button>
+        <button class="btn" id="printBtn">⎙ Print bench sheet</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close="dataScrim">Close</button></div>
+  </div>
+</div>
+
+<!-- IMPORT FORMULA MODAL -->
+<div class="scrim" id="importScrim">
+  <div class="modal" style="max-width:880px">
+    <div class="modal-head">
+      <h2>Import formula from spreadsheet</h2>
+      <button class="btn icon ghost" data-close="importScrim">✕</button>
+    </div>
+    <div class="modal-body" id="importBody"></div>
+    <div class="modal-foot" id="importFoot"></div>
+  </div>
+  <input type="file" id="formulaFile" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+</div>
+
+<!-- CO-PERFUMER MODAL -->
+<div class="scrim" id="coScrim">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-head">
+      <h2 id="coTitle">Co-perfumer review</h2>
+      <button class="btn sm ghost" id="coReset" title="Start over">Clear</button>
+      <button class="btn icon ghost" data-close="coScrim">✕</button>
+    </div>
+    <div class="modal-body" id="coBody"></div>
+    <div class="modal-foot" id="coFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =================================================================
+   ROZINA PERFUMER'S WORKBENCH
+   Single-file formulation app + live IFRA (51st Amendment) engine.
+   ================================================================= */
+
+/* ---------- 0. utils ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0;};
+const norm=s=>(s||'').toString().trim().toLowerCase();
+const round=(n,d=4)=>{const f=10**d;return Math.round((n+1e-12)*f)/f;};
+const fmt=(n,d=3)=>{if(!isFinite(n))return'0';return round(n,d).toLocaleString('en-US',{maximumFractionDigits:d});};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);}
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)document.body.classList.add('reduced');
+
+/* ---------- 1. IFRA database (51st Amendment, Category 4 finished-product %) ----------
+   Verified Cat-4 ceilings for the 26 regulated allergens + oak/tree moss.
+   type: restricted | prohibited | declare(no cap) | spec(specification only)
+   cat4 = max % in FINISHED product. null = no numeric concentration cap. */
+const IFRA_SEED=[
+ {id:'a_isomethylionone',name:'Alpha-isomethylionone',syn:['isomethyl ionone','methyl ionone gamma'],cas:'127-51-5',cat4:30,type:'restricted'},
+ {id:'amyl_cinnamal',name:'Amyl cinnamal',syn:['jasmonal a','amyl cinnamic aldehyde'],cas:'122-40-7',cat4:7,type:'restricted'},
+ {id:'amylcinnamyl_alc',name:'Amylcinnamyl alcohol',syn:['amyl cinnamic alcohol'],cas:'101-85-9',cat4:1.5,type:'restricted'},
+ {id:'anisyl_alc',name:'Anisyl alcohol',syn:[],cas:'105-13-5',cat4:0.21,type:'restricted'},
+ {id:'benzyl_alc',name:'Benzyl alcohol',syn:[],cas:'100-51-6',cat4:2.5,type:'restricted'},
+ {id:'benzyl_benzoate',name:'Benzyl benzoate',syn:[],cas:'120-51-4',cat4:4.8,type:'restricted'},
+ {id:'benzyl_cinnamate',name:'Benzyl cinnamate',syn:[],cas:'103-41-3',cat4:2.0,type:'restricted'},
+ {id:'benzyl_salicylate',name:'Benzyl salicylate',syn:[],cas:'118-58-1',cat4:7.3,type:'restricted'},
+ {id:'bmhca',name:'Butylphenyl methylpropional (Lilial)',syn:['lilial','bmhca','lily aldehyde'],cas:'80-54-6',cat4:1.4,type:'restricted',note:'Banned in EU cosmetics (CMR) since 03/2022 — IFRA limit shown for reference only.'},
+ {id:'cinnamal',name:'Cinnamal',syn:['cinnamic aldehyde','cinnamaldehyde'],cas:'104-55-2',cat4:0.25,type:'restricted',note:'High in cassia/cinnamon bark oils.'},
+ {id:'cinnamyl_alc',name:'Cinnamyl alcohol',syn:[],cas:'104-54-1',cat4:0.6,type:'restricted'},
+ {id:'citral',name:'Citral',syn:['geranial','neral'],cas:'5392-40-5',cat4:0.6,type:'restricted',note:'High in lemongrass, litsea, lemon/lime oils.'},
+ {id:'citronellol',name:'Citronellol',syn:[],cas:'106-22-9',cat4:12,type:'restricted',note:'High in rose & geranium.'},
+ {id:'coumarin',name:'Coumarin',syn:[],cas:'91-64-5',cat4:1.5,type:'restricted',note:'High in tonka, also in many fougère bases.'},
+ {id:'eugenol',name:'Eugenol',syn:[],cas:'97-53-0',cat4:2.5,type:'restricted',note:'High in clove, cinnamon leaf, basil.'},
+ {id:'farnesol',name:'Farnesol',syn:[],cas:'4602-84-0',cat4:1.2,type:'restricted'},
+ {id:'geraniol',name:'Geraniol',syn:[],cas:'106-24-1',cat4:4.7,type:'restricted',note:'High in rose, palmarosa, geranium.'},
+ {id:'hexyl_cinnamal',name:'Hexyl cinnamal',syn:['jasmonal h','hexyl cinnamic aldehyde'],cas:'101-86-0',cat4:9.9,type:'restricted'},
+ {id:'hydroxycitronellal',name:'Hydroxycitronellal',syn:[],cas:'107-75-5',cat4:2.1,type:'restricted'},
+ {id:'lyral',name:'Hydroxyisohexyl 3-cyclohexene carboxaldehyde (Lyral)',syn:['lyral','hicc'],cas:'31906-04-4',cat4:0.2,type:'restricted',note:'Banned in EU cosmetics since 08/2021 — reference only.'},
+ {id:'isoeugenol',name:'Isoeugenol',syn:[],cas:'97-54-1',cat4:0.11,type:'restricted'},
+ {id:'limonene',name:'Limonene',syn:['d-limonene','dipentene'],cas:'5989-27-5',cat4:null,type:'spec',note:'No Cat-4 concentration cap; peroxide-value specification. Must stay below defined peroxide level (antioxidant).'},
+ {id:'linalool',name:'Linalool',syn:[],cas:'78-70-6',cat4:null,type:'declare',note:'No Cat-4 cap; peroxide-value specification + allergen declaration if >0.001%/0.01%.'},
+ {id:'methyl_octynoate',name:'Methyl 2-octynoate',syn:['methyl heptine carbonate','mhc'],cas:'111-12-6',cat4:0.047,type:'restricted',note:'Very low ceiling — violet-leaf / green notes.'},
+ {id:'treemoss',name:'Treemoss extract (Evernia furfuracea)',syn:['tree moss'],cas:'90028-67-4',cat4:0.1,type:'restricted',note:'Cumulative with oakmoss; atranol/chloroatranol <100 ppm each.'},
+ {id:'oakmoss',name:'Oakmoss extract (Evernia prunastri)',syn:['oak moss'],cas:'90028-68-5',cat4:0.1,type:'restricted',note:'Cumulative with treemoss; atranol/chloroatranol <100 ppm each.'},
+];
+
+/* common materials with NO IFRA restriction — surfaced so the tool says "clear" rather than "unknown" */
+const NONRESTRICTED=['iso e super','isoe super','ambroxan','ambroxide','ambrofix','cetalox','habanolide','exaltolide',
+ 'galaxolide','hedione','methyl dihydrojasmonate','cashmeran','clearwood','ambrocenide','ethyl maltol','ethyl vanillin',
+ 'vanillin','ambrettolide','helvetolide','sylkolide','dpg','dipropylene glycol','ethanol','perfumers alcohol','tec',
+ 'triethyl citrate','ipm','isopropyl myristate'];
+
+/* ---------- 2. seed library + sample formula ---------- */
+function seedLibrary(){
+  return [
+   {id:uid(),name:'Iso E Super',cas:'54464-57-2',supplier:'IFF',dil:100,cost:60,family:'Woody / Ambery',note:'B',ifraId:null,constituents:[],strength:45,vol:72},
+   {id:uid(),name:'Ambroxan',cas:'6790-58-5',supplier:'—',dil:100,cost:420,family:'Ambery',note:'B',ifraId:null,constituents:[],strength:450,vol:92},
+   {id:uid(),name:'Hedione',cas:'24851-98-7',supplier:'Firmenich',dil:100,cost:80,family:'Floral / Transparent',note:'H',ifraId:null,constituents:[],strength:15,vol:42},
+   {id:uid(),name:'Eugenol',cas:'97-53-0',supplier:'—',dil:100,cost:45,family:'Spicy',note:'H',ifraId:'eugenol',constituents:[],strength:150,vol:55},
+   {id:uid(),name:'Coumarin',cas:'91-64-5',supplier:'—',dil:100,cost:55,family:'Sweet / Hay',note:'B',ifraId:'coumarin',constituents:[],strength:120,vol:76},
+   {id:uid(),name:'Oakmoss Absolute',cas:'90028-68-5',supplier:'—',dil:100,cost:300,family:'Mossy / Chypre',note:'B',ifraId:'oakmoss',constituents:[],strength:300,vol:90},
+   {id:uid(),name:'Bergamot Oil (FCF low-furo)',cas:'8007-75-8',supplier:'—',dil:100,cost:120,family:'Citrus',note:'T',ifraId:null,
+     constituents:[{id:'limonene',pct:38},{id:'linalool',pct:12}],phototoxic:true,strength:75,vol:9},
+   {id:uid(),name:'Clove Bud Oil',cas:'8000-34-8',supplier:'—',dil:100,cost:70,family:'Spicy',note:'H',ifraId:null,
+     constituents:[{id:'eugenol',pct:80}],strength:150,vol:52},
+   {id:uid(),name:'Rose Otto (Damascena)',cas:'8007-01-0',supplier:'—',dil:100,cost:9000,family:'Floral',note:'H',ifraId:null,
+     constituents:[{id:'citronellol',pct:35},{id:'geraniol',pct:18}],strength:200,vol:46},
+   {id:uid(),name:'Perfumer\u2019s Alcohol (Ethanol)',cas:'64-17-5',supplier:'—',dil:100,cost:8,family:'Solvent',note:'',ifraId:null,constituents:[],strength:0,vol:2},
+   {id:uid(),name:'DPG',cas:'25265-71-8',supplier:'—',dil:100,cost:6,family:'Solvent',note:'',ifraId:null,constituents:[],strength:0,vol:62},
+  ];
+}
+function sampleFormula(lib){
+  const find=n=>lib.find(m=>norm(m.name).startsWith(norm(n)));
+  const r=(name,g)=>{const m=find(name)||{};return{id:uid(),name:m.name||name,libId:m.id||null,dil:m.dil||100,g};};
+  return {
+    id:uid(),name:'Amber Woods',nameAr:'',code:'RZ-001',ver:'v1',date:new Date().toISOString().slice(0,10),
+    perfumer:'Wael',brand:'Rozina Parfums',productType:'edp',productPct:20,ifraCat:'4',batch:50,driveBy:'g',
+    notes:'Demo sketch — shows the IFRA engine flagging eugenol (direct + inside clove) and oakmoss against Category 4. Delete or edit freely.',
+    rows:[
+      r('Iso E Super',9), r('Ambroxan',2.5), r('Hedione',6),
+      r('Eugenol',0.8), r('Coumarin',0.6), r('Oakmoss Absolute',0.25),
+      r('Clove Bud Oil',0.4), r('Bergamot Oil',4),
+      r('Perfumer',26.45),
+    ]
+  };
+}
+
+/* ---------- 3. state + storage ---------- */
+const KEY='rozina_workbench_v1';
+let STATE={formulas:[],library:[],ifra:[],activeId:null};
+let storageMode='memory';
+
+function lsOK(){try{const k='__rz_probe';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch(e){return false;}}
+const storage={
+  async load(){
+    if(window.storage&&window.storage.get){
+      try{const r=await window.storage.get(KEY,false);storageMode='persistent';return r?JSON.parse(r.value):null;}
+      catch(e){storageMode='persistent';return null;}
+    }
+    if(lsOK()){storageMode='local';try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
+    storageMode='memory';return null;
+  },
+  async save(obj){
+    if(window.storage&&window.storage.set){
+      try{await window.storage.set(KEY,JSON.stringify(obj),false);return true;}catch(e){return false;}
+    }
+    if(lsOK()){storageMode='local';try{localStorage.setItem(KEY,JSON.stringify(obj));return true;}catch(e){return false;}}
+    return false;
+  }
+};
+
+/* ----- cloud sync (GitHub private gist) ----- */
+const SYNC_KEY='rozina_sync_v1';
+const GH='https://api.github.com', GIST_FILE='rozina-workbench.json', GIST_TAG='rozina-workbench-sync';
+let SYNC={token:'',gistId:'',enabled:false,lastSync:0};
+let pushTimer=null,pushing=false;
+async function loadSync(){
+  if(window.storage&&window.storage.get){try{const r=await window.storage.get(SYNC_KEY,false);if(r){SYNC=Object.assign(SYNC,JSON.parse(r.value));return;}}catch(e){}}
+  try{const v=localStorage.getItem(SYNC_KEY);if(v)SYNC=Object.assign(SYNC,JSON.parse(v));}catch(e){}
+}
+async function saveSync(){
+  if(window.storage&&window.storage.set){try{await window.storage.set(SYNC_KEY,JSON.stringify(SYNC),false);return;}catch(e){}}
+  try{localStorage.setItem(SYNC_KEY,JSON.stringify(SYNC));}catch(e){}
+}
+function stampState(){STATE._meta=Object.assign({},STATE._meta,{updatedAt:Date.now(),app:'rozina-workbench',v:1});}
+function localUpdatedAt(){return (STATE._meta&&STATE._meta.updatedAt)||0;}
+function ghHeaders(){return {'Authorization':'Bearer '+SYNC.token,'Accept':'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};}
+async function ghReq(url,opts){
+  const r=await fetch(url,Object.assign({headers:ghHeaders()},opts));
+  if(r.status===401)throw new Error('bad token (401)');
+  if(r.status===403)throw new Error('rate-limited or scope missing (403)');
+  if(!r.ok)throw new Error('GitHub '+r.status);
+  return r.json();
+}
+async function ghFindGist(){
+  for(let page=1;page<=3;page++){
+    const list=await ghReq(GH+'/gists?per_page=100&page='+page,{method:'GET'});
+    if(!Array.isArray(list)||!list.length)break;
+    const hit=list.find(g=>(g.files&&g.files[GIST_FILE])||((g.description||'').indexOf(GIST_TAG)>=0));
+    if(hit)return hit.id;
+    if(list.length<100)break;
+  }
+  return null;
+}
+async function ghCreateGist(){
+  stampState();
+  const g=await ghReq(GH+'/gists',{method:'POST',body:JSON.stringify({
+    description:GIST_TAG+" \u00b7 Rozina Perfumer's Workbench (private)",public:false,
+    files:{[GIST_FILE]:{content:JSON.stringify(STATE)}}})});
+  return g.id;
+}
+async function ghPullState(){
+  const g=await ghReq(GH+'/gists/'+SYNC.gistId,{method:'GET'});
+  const f=g.files&&g.files[GIST_FILE];
+  if(!f)throw new Error('sync file missing in gist');
+  let content=f.content;
+  if(f.truncated&&f.raw_url){content=await (await fetch(f.raw_url)).text();}
+  return JSON.parse(content);
+}
+async function ghPushNow(){
+  if(!SYNC.enabled||!SYNC.token||!SYNC.gistId||pushing)return;
+  pushing=true;setCloud('syncing');
+  try{
+    stampState();
+    await ghReq(GH+'/gists/'+SYNC.gistId,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:JSON.stringify(STATE)}}})});
+    SYNC.lastSync=Date.now();await saveSync();setCloud('synced');
+  }catch(e){setCloud('error',e.message);}
+  pushing=false;
+}
+function schedulePush(){if(!SYNC.enabled)return;clearTimeout(pushTimer);pushTimer=setTimeout(ghPushNow,1800);}
+
+let saveTimer=null,dirty=false;
+function markDirty(){dirty=true;setChip('dirty');stampState();clearTimeout(saveTimer);saveTimer=setTimeout(persist,650);schedulePush();}
+async function persist(){
+  const ok=await storage.save(STATE);
+  dirty=false;
+  setChip(ok?'saved':(storageMode==='memory'?'memory':'saved'));
+}
+function setChip(mode){
+  const c=$('#saveChip'),t=$('#saveTxt');
+  c.classList.remove('dirty','off');
+  if(mode==='dirty'){c.classList.add('dirty');t.textContent='Saving…';}
+  else if(mode==='memory'){c.classList.add('off');t.textContent='Backup to keep';}
+  else t.textContent='Saved';
+}
+function setCloud(state,msg){
+  const chip=$('#cloudChip');if(!chip)return;
+  chip.style.display=SYNC.enabled||state==='syncing'?'flex':'none';
+  const map={synced:['ok','Cloud synced'],syncing:['warn','Syncing…'],error:['over','Sync error'],off:['off','']};
+  const [cls,txt]=map[state]||map.synced;
+  chip.className='savechip cloud '+cls;
+  chip.querySelector('.ctxt').textContent= state==='synced'&&SYNC.lastSync?('Cloud '+new Date(SYNC.lastSync).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})):txt;
+  chip.title=msg||(state==='synced'?'Synced to your private GitHub gist':'');
+  if($('#syncPanel'))renderSyncPanel();
+}
+async function syncConnect(token){
+  token=(token||'').trim();
+  if(!token){toast('Paste a token first');return;}
+  SYNC.token=token;setCloud('syncing');
+  try{
+    let id=await ghFindGist();
+    if(id){
+      SYNC.gistId=id;SYNC.enabled=true;await saveSync();
+      const remote=await ghPullState();
+      const rT=(remote&&remote._meta&&remote._meta.updatedAt)||0;
+      if(remote&&Array.isArray(remote.formulas)&&remote.formulas.length&&rT>=localUpdatedAt()){
+        STATE=remote;if(!STATE.ifra||!STATE.ifra.length)STATE.ifra=IFRA_SEED;
+        if(!STATE.activeId||!STATE.formulas.find(f=>f.id===STATE.activeId))STATE.activeId=STATE.formulas[0].id;
+        renderAll();renderDatalist();
+      }else{await ghPushNow();}
+    }else{
+      SYNC.gistId=await ghCreateGist();SYNC.enabled=true;
+    }
+    SYNC.lastSync=Date.now();await saveSync();
+    setCloud('synced');toast('Cloud sync connected');
+  }catch(e){
+    SYNC.enabled=false;await saveSync();
+    setCloud('error',e.message);
+    renderSyncPanel(e.message);
+  }
+}
+async function syncPullNow(){
+  if(!SYNC.enabled)return;
+  setCloud('syncing');
+  try{
+    const remote=await ghPullState();
+    if(remote&&Array.isArray(remote.formulas)){
+      STATE=remote;if(!STATE.ifra||!STATE.ifra.length)STATE.ifra=IFRA_SEED;
+      if(!STATE.activeId||!STATE.formulas.find(f=>f.id===STATE.activeId))STATE.activeId=STATE.formulas[0]?.id||null;
+      await storage.save(STATE);renderAll();renderDatalist();
+    }
+    SYNC.lastSync=Date.now();await saveSync();setCloud('synced');toast('Pulled latest from cloud');
+  }catch(e){setCloud('error',e.message);toast('Pull failed: '+e.message);}
+}
+function syncDisconnect(){
+  SYNC={token:'',gistId:'',enabled:false,lastSync:0};saveSync();
+  setCloud('off');renderSyncPanel();toast('Disconnected — token wiped from this device');
+}
+
+/* ---------- 4. IFRA engine ---------- */
+function ifraById(id){return STATE.ifra.find(x=>x.id===id);}
+function matchIfra(name){
+  const n=norm(name);if(!n)return null;
+  for(const e of STATE.ifra){
+    if(norm(e.name)===n)return e;
+    if(norm(e.name).split(' (')[0]===n)return e;
+    if((e.syn||[]).some(s=>norm(s)===n))return e;
+  }
+  return null;
+}
+function isNonRestricted(name){const n=norm(name);return NONRESTRICTED.some(x=>n===x||n.startsWith(x));}
+
+/* resolve a formula row to its library material (by libId, else by name) */
+function resolveLib(row){
+  if(row.libId){const m=STATE.library.find(x=>x.id===row.libId);if(m)return m;}
+  return STATE.library.find(x=>norm(x.name)===norm(row.name))||null;
+}
+
+/* core computation for a formula */
+function compute(f){
+  const G=f.rows.reduce((s,r)=>s+num(r.g),0)||0;
+  const P=num(f.productPct)/100;
+  const rows=f.rows.map(r=>{
+    const lib=resolveLib(r);
+    const dil=num(r.dil||(lib?lib.dil:100))/100||1;
+    const pctConc=G>0?num(r.g)/G:0;          // weight fraction of concentrate
+    const neat=pctConc*dil;                   // neat material fraction of concentrate
+    const finPct=neat*P*100;                  // this material as % of finished product
+    // direct IFRA identity
+    let ifraId=r.ifraId||(lib&&lib.ifraId)||null;
+    if(!ifraId){const m=matchIfra(r.name);if(m)ifraId=m.id;}
+    const constituents=(lib&&lib.constituents)||[];
+    const cost=lib?num(lib.cost):0;           // per kg
+    const family=lib?lib.family:'';
+    const note=lib?lib.note:'';
+    const phototoxic=lib?lib.phototoxic:false;
+    const strength=(lib&&lib.strength!=null)?num(lib.strength):defStrength(note);
+    const vol=(lib&&lib.vol!=null)?num(lib.vol):defVol(note);
+    return {raw:r,lib,dil,pctConc,neat,finPct,ifraId,constituents,cost,family,note,phototoxic,strength,vol,G,P};
+  });
+  // aggregate restricted constituents across ALL sources
+  const agg={};
+  for(const rc of rows){
+    if(rc.ifraId){
+      const e=ifraById(rc.ifraId);
+      if(e){(agg[rc.ifraId]??={e,fin:0,sources:[]});agg[rc.ifraId].fin+=rc.neat*rc.P;agg[rc.ifraId].sources.push({name:rc.raw.name,direct:true});}
+    }
+    for(const c of rc.constituents){
+      const e=ifraById(c.id);
+      if(e){(agg[c.id]??={e,fin:0,sources:[]});agg[c.id].fin+=rc.neat*(num(c.pct)/100)*rc.P;agg[c.id].sources.push({name:rc.raw.name,pct:c.pct});}
+    }
+  }
+  // verdict + per-aggregate status
+  const aggList=Object.values(agg).map(a=>{
+    const finPct=a.fin*100;const lim=a.e.cat4;
+    let status='ok',ratio=0;
+    if(a.e.type==='prohibited'){status='over';}
+    else if(lim==null){status='info';}
+    else{ratio=finPct/lim;status=ratio>1.0001?'over':ratio>0.85?'warn':'ok';}
+    const maxConc=(lim!=null&&P>0)?lim/(P):null; // max % of concentrate if added directly @ dil 100
+    return {...a,finPct,lim,ratio,status,maxConc};
+  }).sort((x,y)=>(y.ratio||0)-(x.ratio||0));
+  const issues=aggList.filter(a=>a.status==='over').length;
+  const warns=aggList.filter(a=>a.status==='warn').length;
+  const verdict=issues>0?'over':warns>0?'warn':aggList.length?'ok':'none';
+  return {G,P,rows,aggList,verdict,issues,warns};
+}
+
+/* per-row quick status (its own contribution alone, for the table) */
+function rowStatus(rc){
+  if(rc.ifraId){
+    const e=ifraById(rc.ifraId);
+    if(!e)return{kind:'none'};
+    if(e.type==='prohibited')return{kind:'over',label:'Prohibited',e};
+    if(e.cat4==null)return{kind:'info',label:e.type==='declare'?'Declare':'Spec',e};
+    const ratio=rc.finPct/e.cat4;
+    return{kind:ratio>1.0001?'over':ratio>0.85?'warn':'ok',ratio,e,limit:e.cat4};
+  }
+  if(rc.constituents&&rc.constituents.length)return{kind:'info',label:'In naturals',e:null};
+  if(isNonRestricted(rc.raw.name))return{kind:'clear'};
+  return{kind:'none'};
+}
+
+/* ---------- 5. rendering ---------- */
+const PRODUCTS={extrait:{label:'Extrait / Parfum',pct:25},edp:{label:'Eau de Parfum',pct:20},
+  edt:{label:'Eau de Toilette',pct:12},edc:{label:'Eau de Cologne',pct:5},custom:{label:'Custom',pct:20}};
+const FAM_COLORS={'Citrus':'#D9A441','Floral':'#C77FA6','Woody / Ambery':'#9C7A4E','Ambery':'#B5894B',
+  'Woody':'#8A6A45','Spicy':'#B5603A','Sweet / Hay':'#C0954B','Mossy / Chypre':'#5E7A4E','Musk':'#A99BB0',
+  'Floral / Transparent':'#B9A0C4','Sweet':'#C99A57','Green':'#6E8C4E','Aromatic':'#6E8C6E','Solvent':'#C8BFAE','':'#BBB1A0'};
+function famColor(f){return FAM_COLORS[f]||'#9C8E78';}
+
+function activeFormula(){return STATE.formulas.find(f=>f.id===STATE.activeId);}
+
+function renderRail(){
+  const q=norm($('#railSearch').value);
+  const list=$('#flist');list.innerHTML='';
+  STATE.formulas
+    .filter(f=>!q||norm(f.name).includes(q)||norm(f.code).includes(q))
+    .forEach(f=>{
+      const c=compute(f);
+      const d=document.createElement('div');
+      d.className='fcard'+(f.id===STATE.activeId?' active':'');
+      d.innerHTML=`<div class="row1"><span class="cdot ${c.verdict}"></span>
+        <span class="nm">${esc(f.name||'Untitled')}</span></div>
+        <div class="meta"><span>${esc(f.code||'')} ${esc(f.ver||'')}</span>
+        <span>${(PRODUCTS[f.productType]||{}).label||''} ${f.productPct}%</span>
+        <span>${f.rows.length} mat.</span></div>`;
+      d.onclick=()=>{STATE.activeId=f.id;markDirty();renderAll();closeRail();};
+      list.appendChild(d);
+    });
+  if(!list.children.length)list.innerHTML='<div class="empty" style="padding:16px">No formulas yet. Hit <b>+ New</b>.</div>';
+}
+
+function renderSheet(){
+  const f=activeFormula();
+  const sheet=$('#sheet');
+  if(!f){sheet.innerHTML='<div class="fhead"><p class="help">Select or create a formula to begin.</p></div>';return;}
+  const c=compute(f);
+  sheet.innerHTML=`
+  ${headHTML(f)}
+  ${tableHTML(f,c)}
+  <div class="panels">
+    ${ifraPanel(f,c)}
+    ${pyramidPanel(f,c)}
+    ${performancePanel(f,c)}
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h3>Formula notes &amp; brief</h3>
+    <div class="pbody"><textarea class="notes-area" id="fNotes" placeholder="Brief, intentions, maceration plan, revision log…">${esc(f.notes||'')}</textarea></div>
+  </div>`;
+  wireSheet(f);
+}
+
+function headHTML(f){
+  const opts=Object.entries(PRODUCTS).map(([k,v])=>`<option value="${k}" ${f.productType===k?'selected':''}>${v.label}</option>`).join('');
+  const cats=['1','2','3','4','5A','5B','5C','5D','6','7A','7B','8','9','10A','10B','11A','11B','12']
+    .map(c=>`<option ${f.ifraCat===c?'selected':''}>${c}</option>`).join('');
+  return `<div class="fhead">
+    <div class="title-row"><div style="flex:1;min-width:200px">
+      <input class="fname" id="fName" value="${esc(f.name||'')}" placeholder="Formula name">
+      <input class="farabic" id="fNameAr" value="${esc(f.nameAr||'')}" placeholder="الاسم بالعربية (اختياري)">
+    </div></div>
+    <div class="meta-grid">
+      <div class="field"><label>Code</label><input id="fCode" value="${esc(f.code||'')}"></div>
+      <div class="field"><label>Version</label><input id="fVer" value="${esc(f.ver||'')}"></div>
+      <div class="field"><label>Date</label><input id="fDate" type="date" value="${esc(f.date||'')}"></div>
+      <div class="field"><label>Perfumer</label><input id="fPerf" value="${esc(f.perfumer||'')}"></div>
+      <div class="field"><label>Brand</label><input id="fBrand" value="${esc(f.brand||'')}"></div>
+    </div>
+    <div class="pstrip">
+      <div class="cell"><div class="k">Product type</div><div class="v"><select id="fPType">${opts}</select></div></div>
+      <div class="cell"><div class="k">Concentrate in finished</div><div class="v"><input id="fPPct" type="number" step="0.5" min="0" max="100" value="${f.productPct}"><span class="u">%</span></div></div>
+      <div class="cell"><div class="k">IFRA category</div><div class="v"><select id="fCat">${cats}</select></div></div>
+      <div class="cell"><div class="k">Batch target</div><div class="v"><input id="fBatch" type="number" step="1" min="0" value="${f.batch}"><span class="u">g</span></div></div>
+    </div>
+    ${f.ifraCat!=='4'?'<div class="banner" style="margin:13px 0 0">⚠︎ Seeded IFRA ceilings are <b>Category 4 (fine fragrance)</b>. For Category '+esc(f.ifraCat)+', enter that category\'s limits per material before trusting the check.</div>':''}
+  </div>`;
+}
+
+function tableHTML(f,c){
+  const driveG=f.driveBy!=='pct';
+  const rows=c.rows.map((rc,i)=>rowHTML(f,rc,i,c)).join('');
+  const totPct=c.G>0?100:0;
+  const totCost=c.rows.reduce((s,rc)=>s+(num(rc.raw.g)/1000)*rc.cost,0);
+  const activeLoad=c.rows.reduce((s,rc)=>s+rc.neat,0)*100;
+  return `<div class="tablecard">
+    <div class="tbar">
+      <h2>Formula</h2>
+      <button class="btn sm primary" id="coBtn" title="Ask Claude to review &amp; improve this formula">✦ Co-perfumer</button>
+      <div class="seg" id="driveSeg">
+        <button class="${driveG?'on':''}" data-drive="g">Drive by grams</button>
+        <button class="${!driveG?'on':''}" data-drive="pct">Drive by %</button>
+      </div>
+    </div>
+    <div class="scroller"><table class="formula">
+      <thead><tr>
+        <th class="l">#</th><th class="l">Material</th><th>Dil %</th><th>Grams</th><th>% conc.</th>
+        <th>% in finished</th><th class="l">IFRA Cat ${esc(f.ifraCat)} compliance</th><th>Cost</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="addrow"><button class="btn sm" id="addRowBtn">+ Add material</button>
+      <span class="help notes-hint">Type a material name — known ones autofill dilution, cost &amp; IFRA data from your library.</span></div>
+    <div class="totals">
+      <div class="t"><div class="tk">Materials</div><div class="tv">${c.rows.length}</div></div>
+      <div class="t"><div class="tk">Concentrate</div><div class="tv">${fmt(c.G,3)} <small>g</small></div></div>
+      <div class="t"><div class="tk">Total</div><div class="tv ${totPct===100?'pct-on':'pct-off'}">${fmt(totPct,1)} <small>%</small></div></div>
+      <div class="t"><div class="tk">Active aroma load</div><div class="tv">${fmt(activeLoad,1)} <small>% of conc.</small></div></div>
+      <div class="t"><div class="tk">Batch cost</div><div class="tv">${fmt(totCost,2)} <small>/ ${fmt(c.G,0)}g</small></div></div>
+      <div class="t"><div class="tk">IFRA verdict</div><div class="tv">${verdictChip(c.verdict,c.issues,c.warns)}</div></div>
+    </div>
+  </div>`;
+}
+
+function rowHTML(f,rc,i,c){
+  const st=rowStatus(rc);
+  const driveG=f.driveBy!=='pct';
+  const lib=rc.lib;
+  const tags=[];
+  if(rc.note==='T')tags.push('<span class="tag t">Top</span>');
+  if(rc.note==='H')tags.push('<span class="tag h">Heart</span>');
+  if(rc.note==='B')tags.push('<span class="tag b">Base</span>');
+  if(rc.family)tags.push(`<span class="tag">${esc(rc.family)}</span>`);
+  if(rc.phototoxic)tags.push('<span class="tag" style="color:#b5603a;background:#fbe8df;border-color:#eecdbd">phototoxic</span>');
+  const gCell=driveG
+    ? `<input class="num-input" data-f="g" data-row="${i}" type="number" step="0.001" min="0" value="${rc.raw.g}">`
+    : `<span class="derived strong">${fmt(rc.raw.g,3)}</span>`;
+  const pctCell=driveG
+    ? `<span class="derived strong">${fmt(rc.pctConc*100,3)}</span>`
+    : `<input class="num-input" data-f="pct" data-row="${i}" type="number" step="0.001" min="0" value="${fmt(rc.pctConc*100,4)}">`;
+  const cost=(num(rc.raw.g)/1000)*rc.cost;
+  return `<tr data-row="${i}">
+    <td class="l rownum">${i+1}</td>
+    <td class="l mat-cell">
+      <input class="mat-input" list="matNames" data-f="name" data-row="${i}" value="${esc(rc.raw.name)}" placeholder="Material…">
+      <div class="mat-tags">${tags.join('')}</div>
+    </td>
+    <td><input class="num-input" data-f="dil" data-row="${i}" type="number" step="1" min="0" max="100" value="${rc.dil*100}"></td>
+    <td>${gCell}</td>
+    <td>${pctCell}</td>
+    <td><span class="derived ${rc.finPct>0?'strong':''}">${fmt(rc.finPct,4)}</span></td>
+    <td class="l gauge-cell">${gaugeHTML(st,rc.finPct)}</td>
+    <td><span class="derived">${cost>0?fmt(cost,2):'—'}</span></td>
+    <td><button class="row-del" data-del="${i}" title="Remove">✕</button></td>
+  </tr>`;
+}
+
+function gaugeHTML(st,finPct){
+  if(st.kind==='clear')return '<span class="chip none">Not restricted</span>';
+  if(st.kind==='none')return '<span class="chip none">—</span>';
+  if(st.kind==='info')return `<span class="chip info">${st.label||'Declare'}</span>${st.e&&st.e.note?'':''}`;
+  if(st.kind==='over'&&st.label==='Prohibited')return '<span class="chip over">⛔ Prohibited</span>';
+  const ratio=st.ratio||0;
+  const w=Math.min(ratio,1.25)/1.25*100;
+  const col=st.kind==='over'?'var(--over)':st.kind==='warn'?'var(--warn)':'var(--ok)';
+  const tick=(1/1.25)*100;
+  return `<div class="gauge">
+    <div class="bar"><div class="fill" style="width:${w}%;background:${col}"></div><div class="tick" style="left:${tick}%"></div></div>
+    <span class="gstatus" style="color:${col}">${fmt(ratio*100,0)}%</span>
+    <span class="chip ${st.kind}">${st.kind==='over'?'Over':st.kind==='warn'?'Near':'OK'}</span>
+  </div>`;
+}
+
+function verdictChip(v,issues,warns){
+  if(v==='over')return `<span class="chip over">⛔ ${issues} over limit</span>`;
+  if(v==='warn')return `<span class="chip warn">⚠︎ ${warns} near limit</span>`;
+  if(v==='ok')return `<span class="chip ok">✓ Within Cat 4</span>`;
+  return `<span class="chip none">No restricted materials</span>`;
+}
+
+function ifraPanel(f,c){
+  const rows=c.aggList.map(a=>{
+    const lim=a.lim;
+    const srcTxt=a.sources.map(s=>s.direct?`${esc(s.name)} (direct)`:`${esc(s.name)} @ ${s.pct}%`).join(' + ');
+    let right,bar='';
+    if(a.e.type==='prohibited'){right='<span class="chip over">⛔ Prohibited</span>';}
+    else if(lim==null){right=`<span class="chip info">${a.e.type==='declare'?'Declare presence':'Specification'}</span>`;}
+    else{
+      const col=a.status==='over'?'var(--over)':a.status==='warn'?'var(--warn)':'var(--ok)';
+      const w=Math.min(a.ratio,1.25)/1.25*100;const tick=(1/1.25)*100;
+      right=`<span class="gstatus mono" style="color:${col}">${fmt(a.finPct,4)}% / ${lim}%</span>`;
+      bar=`<div class="ag-bar"><div class="bar" style="height:7px;margin-top:4px"><div class="fill" style="width:${w}%;background:${col}"></div><div class="tick" style="left:${tick}%"></div></div></div>`;
+    }
+    const ceil=a.maxConc!=null?`<div class="src">Ceiling: ≤ ${fmt(a.maxConc,2)}% of concentrate (direct, neat @ ${f.productPct}%)</div>`:'';
+    return `<div class="agg-row">
+      <div><div class="an">${esc(a.e.name)}</div><div class="src">${srcTxt}</div>${ceil}</div>
+      <div style="text-align:right">${right}</div>${bar}
+    </div>`;
+  }).join('');
+  return `<div class="panel">
+    <h3>IFRA compliance — aggregated
+      <span class="verdict">${verdictChip(c.verdict,c.issues,c.warns)}</span></h3>
+    <div class="pbody">
+      ${c.aggList.length?`<div class="agg">${rows}</div>`:'<div class="empty">No IFRA-restricted constituents detected in this formula. Add limits or constituents in the Materials library to activate checks.</div>'}
+      <div class="help" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
+        Limits are <b>51st Amendment, Category 4</b> finished-product ceilings, summed across every source (neat + inside naturals). This is reference tooling — confirm against your supplier's <b>IFRA Certificate of Conformity</b> and the official IFRA Standards Library before release.
+      </div>
+    </div>
+  </div>`;
+}
+
+function pyramidPanel(f,c){
+  const tot=c.rows.reduce((s,rc)=>s+rc.neat,0)||1;
+  const notes={T:0,H:0,B:0,_:0};
+  const fams={};
+  c.rows.forEach(rc=>{
+    const share=rc.neat/tot;
+    notes[rc.note&&'THB'.includes(rc.note)?rc.note:'_']+=share;
+    const fam=rc.family||'Unclassified';
+    fams[fam]=(fams[fam]||0)+share;
+  });
+  const seg=(k,label,col)=>notes[k]>0?`<div class="pyr-seg" style="width:${notes[k]*100}%;background:${col}">${notes[k]>0.06?fmt(notes[k]*100,0)+'%':''}</div>`:'';
+  const famRows=Object.entries(fams).sort((a,b)=>b[1]-a[1]).map(([fam,v])=>`
+     <div class="fam-row"><span class="fam-sw" style="background:${famColor(fam==='Unclassified'?'':fam)}"></span>
+       <span style="flex:1">${esc(fam)}</span>
+       <span class="fam-bar"><i style="width:${v*100}%;background:${famColor(fam==='Unclassified'?'':fam)}"></i></span>
+       <span class="fam-pct">${fmt(v*100,1)}%</span></div>`).join('');
+  return `<div class="panel">
+    <h3>Pyramid &amp; material breakdown</h3>
+    <div class="pbody">
+      <div class="pyr">
+        <div class="pyr-row"><span class="pl">Top</span><span class="pyr-bar">${seg('T','Top','#D9A441')||'<span style="color:var(--ink-faint);font-size:11px;padding:0 8px;align-self:center">—</span>'}</span></div>
+        <div class="pyr-row"><span class="pl">Heart</span><span class="pyr-bar">${seg('H','Heart','#C77FA6')||'<span style="color:var(--ink-faint);font-size:11px;padding:0 8px;align-self:center">—</span>'}</span></div>
+        <div class="pyr-row"><span class="pl">Base</span><span class="pyr-bar">${seg('B','Base','#9C7A4E')||'<span style="color:var(--ink-faint);font-size:11px;padding:0 8px;align-self:center">—</span>'}</span></div>
+        ${notes._>0.001?`<div class="pyr-row"><span class="pl">Unset</span><span class="pyr-bar"><div class="pyr-seg" style="width:${notes._*100}%;background:var(--line-strong);color:var(--ink-soft)">${fmt(notes._*100,0)}%</div></span></div>`:''}
+      </div>
+      <div class="fam-list">${famRows||'<div class="empty">Set note position (T/H/B) and family on materials in the library to populate this.</div>'}</div>
+      <div class="help" style="margin-top:10px">Shares are by <b>neat aromatic weight</b> (excludes solvent &amp; dilution carrier).</div>
+    </div>
+  </div>`;
+}
+
+/* ----- performance: odor impact, longevity, sillage, drydown over time ----- */
+function defStrength(note){return note==='T'?85:note==='B'?130:100;}   // Linalool=100 fallback by note
+function defVol(note){return note==='T'?10:note==='B'?82:45;}          // Poucher-style fallback
+function tau(vol){return 0.2*Math.exp(num(vol)/20);}                    // time constant (h) from volatility
+function diffusivity(vol){const x=(num(vol)-28)/26;return Math.exp(-x*x);} // projection weighting (peaks volatile→upper-heart)
+
+function performanceModel(f,c){
+  const mats=c.rows.filter(rc=>rc.raw.name&&rc.strength>0);
+  // A_i = odor content amplitude = strength × mass-fraction × dilution
+  const items=mats.map(rc=>({rc,A:rc.strength*rc.pctConc*rc.dil,
+    cls:('THB'.includes(rc.note)?rc.note:'H'),vol:rc.vol,t:tau(rc.vol)}));
+  const A0=items.reduce((s,i)=>s+i.A,0)||0;
+  // perceived intensity = evaporative flux (A/τ)e^{-t/τ}: volatile tops lead, tenacious bases emerge & persist
+  const flux=(i,t)=>(i.A/i.t)*Math.exp(-t/i.t);
+  const remain=(i,t)=>i.A*Math.exp(-t/i.t);           // substantivity (amount still on skin)
+  // impact share = overall odor-content share
+  const impact=items.map(i=>({name:i.rc.raw.name,share:A0>0?i.A/A0:0,mass:i.rc.pctConc*100,
+    strength:i.rc.strength,note:i.rc.note,family:i.rc.family})).sort((a,b)=>b.share-a.share);
+  // perceived-intensity curve (stacked by class) over time
+  const times=[0,.083,.17,.33,.5,.75,1,1.5,2,3,4,5,6,8,10,12,16,20,24];
+  const curve=times.map(t=>{const cls={T:0,H:0,B:0};let tot=0;
+    items.forEach(i=>{const v=flux(i,t);cls[i.cls]+=v;tot+=v;});return {t,T:cls.T,H:cls.H,B:cls.B,tot};});
+  const peak=Math.max(...curve.map(p=>p.tot),1e-9);
+  // longevity = time for substantivity (amount remaining) to fall to 10% of initial
+  let t10=0;for(let t=0;t<=48;t+=0.1){let R=0;items.forEach(i=>R+=remain(i,t));if(R<=0.10*A0){t10=t;break;}t10=t;}
+  const longIndex=Math.max(0,Math.min(100,Math.round(100*Math.log(1+t10)/Math.log(37))));
+  const longBand=t10<2?'Poor':t10<4?'Moderate':t10<8?'Long-lasting':t10<16?'Very long':'Extreme';
+  // sillage = projective impact (volatile→upper-heart diffuses; heavy bases sit on skin), saturating 0–100
+  const sillRaw=items.reduce((s,i)=>s+i.A*diffusivity(i.vol),0);
+  const sillIndex=Math.round(100*sillRaw/(sillRaw+18));
+  const sillBand=sillIndex<25?'Intimate (skin)':sillIndex<50?'Moderate':sillIndex<75?'Strong':'Enormous';
+  // narrative from perceived flux in windows
+  const domAt=t=>{let cls={T:0,H:0,B:0};items.forEach(i=>cls[i.cls]+=flux(i,t));
+    const a=[['top',cls.T],['heart',cls.H],['base',cls.B]].sort((x,y)=>y[1]-x[1]);return a[0][1]<=0?'—':a[0][0];};
+  const t10d=t10>24?'24 h+':('~'+fmt(t10,1)+' h');
+  const narrative=`Opening (0\u201330 min) is ${domAt(0.17)}-led; through the first 1\u20133 h the ${domAt(1.5)} drives; the ${domAt(6)} drydown carries from ~4 h, with substantivity reaching 10% of its load near ${t10d}.`;
+  return {impact,curve,peak,t10,t10d,longIndex,longBand,sillIndex,sillBand,sillRaw,narrative,A0};
+}
+
+function drydownSVG(pm){
+  const W=620,H=190,padL=34,padR=12,padT=12,padB=26,maxT=24;
+  const peak=pm.peak||1;
+  const xs=t=>padL+(Math.sqrt(t/maxT))*(W-padL-padR);      // sqrt time axis → detail early
+  const ys=v=>padT+(1-v/peak)*(H-padT-padB);
+  const band=(key,col)=>{
+    let top='',bot='';
+    pm.curve.forEach(p=>{const stackTop=key==='B'?p.B:key==='H'?p.B+p.H:p.B+p.H+p.T;top+=`${xs(p.t).toFixed(1)},${ys(stackTop).toFixed(1)} `;});
+    const under=key==='B'?0:key==='H'?'B':'BH';
+    [...pm.curve].reverse().forEach(p=>{const base=key==='B'?0:key==='H'?p.B:p.B+p.H;bot+=`${xs(p.t).toFixed(1)},${ys(base).toFixed(1)} `;});
+    return `<polygon points="${top}${bot}" fill="${col}" fill-opacity="0.82" stroke="none"/>`;
+  };
+  const totLine=pm.curve.map((p,i)=>`${i?'L':'M'}${xs(p.t).toFixed(1)},${ys(p.tot).toFixed(1)}`).join(' ');
+  const ticks=[0,1,3,6,12,24].map(t=>`<text x="${xs(t)}" y="${H-8}" font-size="9" fill="var(--ink-soft)" text-anchor="middle">${t}h</text>
+     <line x1="${xs(t)}" y1="${padT}" x2="${xs(t)}" y2="${H-padB}" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const t10x=xs(Math.min(pm.t10,maxT));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Drydown intensity over time">
+    ${ticks}
+    <text x="6" y="${padT+8}" font-size="9" fill="var(--ink-soft)">100%</text>
+    <text x="10" y="${ys(peak*0.5)+3}" font-size="9" fill="var(--ink-soft)">50</text>
+    <line x1="${padL}" y1="${ys(peak*0.1)}" x2="${W-padR}" y2="${ys(peak*0.1)}" stroke="var(--ink-soft)" stroke-dasharray="3 3" stroke-width="1" opacity="0.5"/>
+    <text x="${W-padR}" y="${ys(peak*0.1)-3}" font-size="8.5" fill="var(--ink-soft)" text-anchor="end">10% (longevity mark)</text>
+    ${band('B','#9C7A4E')}${band('H','#C77FA6')}${band('T','#D9A441')}
+    <path d="${totLine}" fill="none" stroke="var(--ink)" stroke-width="1.5" opacity="0.6"/>
+    ${pm.t10<maxT?`<line x1="${t10x}" y1="${padT}" x2="${t10x}" y2="${H-padB}" stroke="var(--over)" stroke-width="1.2" opacity="0.7"/>`:''}
+  </svg>`;
+}
+
+function performancePanel(f,c){
+  const pm=performanceModel(f,c);
+  const tile=(k,v,sub,col)=>`<div class="perf-tile"><div class="pk">${k}</div><div class="pv" ${col?`style="color:${col}"`:''}>${v}</div><div class="ps">${sub}</div></div>`;
+  const impactRows=pm.impact.slice(0,7).map(it=>{
+    const col=it.note==='T'?'#D9A441':it.note==='B'?'#9C7A4E':it.note==='H'?'#C77FA6':'var(--orris)';
+    return `<div class="imp-row">
+      <span class="imp-name">${esc(it.name)}</span>
+      <span class="imp-bar"><i style="width:${(it.share*100).toFixed(1)}%;background:${col}"></i></span>
+      <span class="imp-fig mono">${fmt(it.share*100,1)}%</span>
+      <span class="imp-mass mono" title="share of mass">${fmt(it.mass,1)}%m · str ${fmt(it.strength,0)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="panel" style="grid-column:1/-1">
+    <h3>Performance &amp; olfactive impact
+      <span class="verdict help">model · Linalool = 100 · calibrate in library</span></h3>
+    <div class="pbody">
+      <div class="perf-tiles">
+        ${tile('Olfactive impact','THB'.length&&pm.A0>0?fmt(pm.A0,0):'—','perceptual weight (str × load)')}
+        ${tile('Longevity',pm.longBand,pm.t10d+' to 10% · index '+pm.longIndex+'/100',pm.t10<2?'var(--over)':pm.t10<4?'var(--warn)':'var(--ok)')}
+        ${tile('Sillage / projection',pm.sillBand,'index '+pm.sillIndex+'/100',pm.sillIndex<25?'var(--ink-soft)':pm.sillIndex<50?'var(--warn)':'var(--ok)')}
+      </div>
+      <div class="perf-grid">
+        <div>
+          <div class="cp-sec-l">Odor behavior over time</div>
+          ${drydownSVG(pm)}
+          <div class="dry-legend">
+            <span><i style="background:#D9A441"></i>Top</span>
+            <span><i style="background:#C77FA6"></i>Heart</span>
+            <span><i style="background:#9C7A4E"></i>Base</span>
+            <span><i style="background:var(--ink);opacity:.6"></i>Total intensity</span>
+          </div>
+          <div class="help" style="margin-top:8px">${esc(pm.narrative)}</div>
+        </div>
+        <div>
+          <div class="cp-sec-l">Olfactive impact share — what actually drives the scent</div>
+          <div class="imp-list">${impactRows||'<div class="empty">Add odor strength to materials in the library to populate this.</div>'}</div>
+          <div class="help" style="margin-top:8px">Bars are perceptual share (odor strength × aromatic load). <b>m</b> = share of mass — note how trace high-impact materials outweigh their dose.</div>
+        </div>
+      </div>
+      <div class="help" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+        <b>Method:</b> strength = inverse odor-detection-threshold, Linalool = 100 (calibrate from van Gemert threshold data / your evaluations). Volatility = Poucher coefficient (1 volatile → 100 tenacious). Curve = first-order evaporation per material (τ from volatility), summed. Indices are for comparing <i>your own</i> formulas — skin chemistry, concentration &amp; application shift absolute wear.
+      </div>
+    </div>
+  </div>`;
+}
+
+/* datalist for autocomplete */
+function renderDatalist(){
+  let dl=$('#matNames');
+  if(!dl){dl=document.createElement('datalist');dl.id='matNames';document.body.appendChild(dl);}
+  const names=new Set([...STATE.library.map(m=>m.name),...STATE.ifra.map(e=>e.name)]);
+  dl.innerHTML=[...names].map(n=>`<option value="${esc(n)}">`).join('');
+}
+
+function renderAll(){renderRail();renderSheet();renderDatalist();}
+function esc(s){return(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---------- 6. wiring formula edits ---------- */
+function wireSheet(f){
+  const bind=(id,prop,ev='input')=>{const el=$('#'+id);if(el)el.addEventListener(ev,()=>{f[prop]=el.value;markDirty();
+    if(['fName','fCode','fVer'].includes(id))renderRail();});};
+  bind('fName','name');bind('fNameAr','nameAr');bind('fCode','code');bind('fVer','ver');
+  bind('fDate','date');bind('fPerf','perfumer');bind('fBrand','brand');bind('fNotes','notes');
+  const pType=$('#fPType');if(pType)pType.addEventListener('change',()=>{f.productType=pType.value;
+    if(PRODUCTS[pType.value]&&pType.value!=='custom'){f.productPct=PRODUCTS[pType.value].pct;}markDirty();renderSheet();});
+  const pPct=$('#fPPct');if(pPct)pPct.addEventListener('input',()=>{f.productPct=num(pPct.value);markDirty();renderSheetSoft();});
+  const cat=$('#fCat');if(cat)cat.addEventListener('change',()=>{f.ifraCat=cat.value;markDirty();renderSheet();});
+  const batch=$('#fBatch');if(batch)batch.addEventListener('input',()=>{f.batch=num(batch.value);
+    if(f.driveBy==='pct')recalcFromPct(f);markDirty();renderSheetSoft();});
+
+  $('#driveSeg')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{enterDriveMode(f,b.dataset.drive);markDirty();renderSheet();});
+  $('#coBtn')?.addEventListener('click',openCoPerfumer);
+  $('#addRowBtn')?.addEventListener('click',()=>{f.rows.push({id:uid(),name:'',libId:null,dil:100,g:0});markDirty();renderSheet();
+    const inputs=$$('.mat-input');inputs[inputs.length-1]?.focus();});
+
+  $$('.num-input,.mat-input',$('#sheet')).forEach(inp=>{
+    inp.addEventListener('input',()=>onCell(f,inp));
+    if(inp.dataset.f==='name')inp.addEventListener('change',()=>onName(f,inp));
+  });
+  $$('.row-del',$('#sheet')).forEach(b=>b.onclick=()=>{f.rows.splice(num(b.dataset.del),1);markDirty();renderSheet();});
+}
+/* light re-render of just table+panels (keeps focus on header fields) */
+function renderSheetSoft(){const f=activeFormula();if(!f)return;
+  const c=compute(f);
+  const card=$('.tablecard');if(card)card.outerHTML=tableHTML(f,c);
+  const panels=$('.panels');if(panels)panels.outerHTML=`<div class="panels">${ifraPanel(f,c)}${pyramidPanel(f,c)}${performancePanel(f,c)}</div>`;
+  // rewire table-local controls
+  const ff=activeFormula();
+  $('#driveSeg')?.querySelectorAll('button').forEach(b=>b.onclick=()=>{enterDriveMode(ff,b.dataset.drive);markDirty();renderSheet();});
+  $('#coBtn')?.addEventListener('click',openCoPerfumer);
+  $('#addRowBtn')?.addEventListener('click',()=>{ff.rows.push({id:uid(),name:'',libId:null,dil:100,g:0});markDirty();renderSheet();});
+  $$('.num-input,.mat-input',$('#sheet')).forEach(inp=>{inp.addEventListener('input',()=>onCell(ff,inp));
+    if(inp.dataset.f==='name')inp.addEventListener('change',()=>onName(ff,inp));});
+  $$('.row-del',$('#sheet')).forEach(b=>b.onclick=()=>{ff.rows.splice(num(b.dataset.del),1);markDirty();renderSheet();});
+  renderRail();
+}
+function onCell(f,inp){
+  const i=num(inp.dataset.row),field=inp.dataset.f,row=f.rows[i];if(!row)return;
+  if(field==='g'){row.g=num(inp.value);}
+  else if(field==='dil'){row.dil=num(inp.value);}
+  else if(field==='pct'){row._pct=num(inp.value);recalcFromPct(f);}
+  else if(field==='name'){row.name=inp.value;}
+  markDirty();
+  // soft-refresh derived cells without losing focus
+  scheduleSoft();
+}
+let softT=null;function scheduleSoft(){clearTimeout(softT);softT=setTimeout(()=>{
+  const a=document.activeElement;const sel=a&&a.dataset?{f:a.dataset.f,row:a.dataset.row,pos:a.selectionStart}:null;
+  renderSheetSoft();
+  if(sel){const el=$(`[data-f="${sel.f}"][data-row="${sel.row}"]`);if(el){el.focus();try{el.setSelectionRange(sel.pos,sel.pos);}catch(e){}}}
+},420);}
+function enterDriveMode(f,mode){
+  if(mode==='pct'){
+    // snapshot each row's current weight-% of concentrate so untouched rows keep their value
+    const G=f.rows.reduce((s,r)=>s+num(r.g),0)||0;
+    f.rows.forEach(r=>{r._pct=G>0?round(num(r.g)/G*100,4):0;});
+  }
+  f.driveBy=mode;
+}
+function recalcFromPct(f){
+  const batch=num(f.batch)||0;
+  const sum=f.rows.reduce((s,r)=>s+num(r._pct!=null?r._pct:0),0);
+  // if percentages set, derive grams from batch target
+  f.rows.forEach(r=>{const p=r._pct!=null?num(r._pct):0;r.g=round(batch*p/100,4);});
+}
+function onName(f,inp){
+  const i=num(inp.dataset.row),row=f.rows[i];if(!row)return;
+  const lib=STATE.library.find(m=>norm(m.name)===norm(inp.value));
+  if(lib){row.libId=lib.id;row.name=lib.name;if(!row.dil||row.dil===100)row.dil=lib.dil||100;}
+  else{row.libId=null;const ifr=matchIfra(inp.value);if(ifr)row.ifraId=ifr.id;}
+  markDirty();renderSheet();
+}
+
+/* ---------- 7. formula CRUD ---------- */
+function newFormula(){
+  const f={id:uid(),name:'New formula',nameAr:'',code:'RZ-'+String(STATE.formulas.length+1).padStart(3,'0'),
+    ver:'v1',date:new Date().toISOString().slice(0,10),perfumer:'',brand:'Rozina Parfums',
+    productType:'edp',productPct:20,ifraCat:'4',batch:50,driveBy:'g',notes:'',
+    rows:[{id:uid(),name:'',libId:null,dil:100,g:0}]};
+  STATE.formulas.unshift(f);STATE.activeId=f.id;markDirty();renderAll();
+}
+function duplicateFormula(){const f=activeFormula();if(!f)return;
+  const copy=JSON.parse(JSON.stringify(f));copy.id=uid();copy.name=f.name+' (copy)';
+  copy.rows.forEach(r=>r.id=uid());STATE.formulas.unshift(copy);STATE.activeId=copy.id;markDirty();renderAll();toast('Duplicated');}
+function newVersion(){const f=activeFormula();if(!f)return;
+  const copy=JSON.parse(JSON.stringify(f));copy.id=uid();copy.rows.forEach(r=>r.id=uid());
+  const m=(f.ver||'v1').match(/(\d+)/);copy.ver='v'+((m?+m[1]:1)+1);copy.date=new Date().toISOString().slice(0,10);
+  STATE.formulas.unshift(copy);STATE.activeId=copy.id;markDirty();renderAll();toast('New version '+copy.ver);}
+function deleteFormula(){const f=activeFormula();if(!f)return;
+  if(!confirm('Delete "'+(f.name||'Untitled')+'"? This can\'t be undone.'))return;
+  STATE.formulas=STATE.formulas.filter(x=>x.id!==f.id);STATE.activeId=STATE.formulas[0]?.id||null;markDirty();renderAll();}
+
+/* ---------- 8. materials library UI ---------- */
+function openLib(){renderLib();$('#libScrim').classList.add('open');}
+function renderLib(filter=''){
+  const q=norm(filter);
+  const body=$('#libBody');
+  const rows=STATE.library.filter(m=>!q||norm(m.name).includes(q)||norm(m.family).includes(q)).map(m=>{
+    const ifr=m.ifraId?ifraById(m.ifraId):null;
+    const consTxt=(m.constituents||[]).map(c=>{const e=ifraById(c.id);return e?`${e.name.split(' (')[0]} ${c.pct}%`:'';}).filter(Boolean).join(', ');
+    const status=ifr?(ifr.cat4!=null?`${ifr.name.split(' (')[0]} · ${ifr.cat4}%`:`${ifr.name.split(' (')[0]} · spec`):(consTxt?'—':'');
+    return `<tr>
+      <td><b>${esc(m.name)}</b><div style="color:var(--ink-soft);font-size:11px">${esc(m.cas||'')} ${m.supplier&&m.supplier!=='—'?'· '+esc(m.supplier):''}</div></td>
+      <td>${esc(m.family||'')}<div style="font-size:11px;color:var(--ink-soft)">${m.note==='T'?'Top':m.note==='H'?'Heart':m.note==='B'?'Base':''}</div></td>
+      <td class="r">${m.dil||100}%</td>
+      <td class="r">${m.cost?m.cost:'—'}</td>
+      <td style="font-size:11.5px">${esc(status)}${consTxt?`<div style="color:var(--ink-soft);font-size:11px">contains: ${esc(consTxt)}</div>`:''}</td>
+      <td class="r"><button class="btn sm ghost" data-edit="${m.id}">Edit</button>
+        <button class="btn sm ghost" data-rm="${m.id}" style="color:var(--over)">✕</button></td>
+    </tr>`;
+  }).join('');
+  body.innerHTML=`
+    <div class="banner">Add a material once and it autofills into every formula. For <b>naturals</b>, list the restricted constituents (e.g. clove → eugenol 80%) and the engine aggregates them across the whole formula. For <b>aroma chemicals that are themselves IFRA-restricted</b>, link the IFRA standard.</div>
+    <input class="lib-search" id="libSearch" placeholder="Search materials…" value="${esc(filter)}">
+    <table class="lib"><thead><tr><th>Material</th><th>Family / Note</th><th style="text-align:right">Dil</th><th style="text-align:right">Cost /kg</th><th>IFRA</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" class="empty">No materials. Add your palette.</td></tr>'}</tbody></table>`;
+  const s=$('#libSearch');s.addEventListener('input',()=>renderLib(s.value));s.focus();s.setSelectionRange(s.value.length,s.value.length);
+  $$('[data-edit]',body).forEach(b=>b.onclick=()=>editMaterial(b.dataset.edit));
+  $$('[data-rm]',body).forEach(b=>b.onclick=()=>{if(confirm('Remove material?')){STATE.library=STATE.library.filter(m=>m.id!==b.dataset.rm);markDirty();renderLib(filter);renderDatalist();}});
+}
+function editMaterial(id){
+  const m=id?STATE.library.find(x=>x.id===id):{id:uid(),name:'',cas:'',supplier:'',dil:100,cost:0,family:'',note:'',ifraId:null,constituents:[],phototoxic:false};
+  const isNew=!id;
+  const ifraOpts='<option value="">— none —</option>'+STATE.ifra.map(e=>`<option value="${e.id}" ${m.ifraId===e.id?'selected':''}>${esc(e.name)}</option>`).join('');
+  const famOpts=['','Citrus','Floral','Floral / Transparent','Woody','Woody / Ambery','Ambery','Spicy','Sweet','Sweet / Hay','Mossy / Chypre','Musk','Green','Aromatic','Solvent']
+    .map(x=>`<option ${m.family===x?'selected':''}>${x||'— family —'}</option>`).join('');
+  const noteOpts=[['','—'],['T','Top'],['H','Heart'],['B','Base']].map(([v,l])=>`<option value="${v}" ${m.note===v?'selected':''}>${l}</option>`).join('');
+  const body=$('#libBody');
+  body.innerHTML=`<div class="lib-edit">
+    <div class="detail-grid" style="margin-bottom:12px">
+      <div class="field"><label>Material name</label><input id="m_name" value="${esc(m.name)}"></div>
+      <div class="field"><label>CAS</label><input id="m_cas" value="${esc(m.cas||'')}"></div>
+      <div class="field"><label>Supplier</label><input id="m_sup" value="${esc(m.supplier||'')}"></div>
+      <div class="field"><label>Stock dilution %</label><input id="m_dil" type="number" min="0" max="100" value="${m.dil||100}"></div>
+      <div class="field"><label>Cost / kg</label><input id="m_cost" type="number" min="0" step="0.01" value="${m.cost||0}"></div>
+      <div class="field"><label>Family</label><select id="m_fam">${famOpts}</select></div>
+      <div class="field"><label>Note position</label><select id="m_note">${noteOpts}</select></div>
+      <div class="field"><label>Phototoxic (citrus)</label><select id="m_photo"><option value="0" ${!m.phototoxic?'selected':''}>No</option><option value="1" ${m.phototoxic?'selected':''}>Yes</option></select></div>
+      <div class="field"><label>Odor strength (Linalool=100)</label><input id="m_str" type="number" min="0" step="1" value="${m.strength!=null?m.strength:''}" placeholder="auto by note"></div>
+      <div class="field"><label>Volatility (Poucher 1–100)</label><input id="m_vol" type="number" min="1" max="100" step="1" value="${m.vol!=null?m.vol:''}" placeholder="auto by note"></div>
+    </div>
+    <div class="field" style="margin-bottom:6px"><label>This material IS an IFRA-restricted substance</label><select id="m_ifra">${ifraOpts}</select></div>
+    <div style="margin-top:12px">
+      <label style="font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)">Restricted constituents inside this material (for naturals)</label>
+      <div class="const-list" id="constList"></div>
+      <button class="btn sm" id="addConst" style="margin-top:8px">+ Add constituent</button>
+    </div>
+  </div>`;
+  let cons=JSON.parse(JSON.stringify(m.constituents||[]));
+  function drawCons(){
+    const cl=$('#constList');
+    cl.innerHTML=cons.map((c,idx)=>`<div class="const-item">
+      <select data-ci="${idx}">${STATE.ifra.map(e=>`<option value="${e.id}" ${c.id===e.id?'selected':''}>${esc(e.name.split(' (')[0])}</option>`).join('')}</select>
+      <input data-cp="${idx}" type="number" min="0" max="100" step="0.1" value="${c.pct}" title="% in neat material"> %
+      <button class="btn sm ghost" data-cx="${idx}" style="color:var(--over)">✕</button></div>`).join('')||'<div class="help">None. Add the allergens your GC-MS shows in this oil.</div>';
+    $$('[data-ci]',cl).forEach(s=>s.onchange=()=>{cons[+s.dataset.ci].id=s.value;});
+    $$('[data-cp]',cl).forEach(s=>s.oninput=()=>{cons[+s.dataset.cp].pct=num(s.value);});
+    $$('[data-cx]',cl).forEach(b=>b.onclick=()=>{cons.splice(+b.dataset.cx,1);drawCons();});
+  }
+  drawCons();
+  $('#addConst').onclick=()=>{cons.push({id:STATE.ifra[14].id,pct:0});drawCons();};
+  $('#libTitle').textContent=isNew?'Add material':'Edit material';
+  const foot=$('#libScrim .modal-foot');
+  foot.innerHTML=`<button class="btn ghost" id="cancelMat">Cancel</button><button class="btn primary" id="saveMat">Save material</button>`;
+  $('#cancelMat').onclick=()=>{resetLibFoot();renderLib();};
+  $('#saveMat').onclick=()=>{
+    m.name=$('#m_name').value.trim();if(!m.name){toast('Name required');return;}
+    m.cas=$('#m_cas').value.trim();m.supplier=$('#m_sup').value.trim();
+    m.dil=num($('#m_dil').value)||100;m.cost=num($('#m_cost').value);
+    m.family=$('#m_fam').value;m.note=$('#m_note').value;m.phototoxic=$('#m_photo').value==='1';
+    const sv=$('#m_str').value,vv=$('#m_vol').value;
+    m.strength=sv===''?null:num(sv);m.vol=vv===''?null:num(vv);
+    m.ifraId=$('#m_ifra').value||null;m.constituents=cons.filter(c=>c.id&&num(c.pct)>0);
+    if(isNew)STATE.library.push(m);
+    markDirty();resetLibFoot();renderLib();renderDatalist();renderSheet();toast('Saved');
+  };
+}
+function resetLibFoot(){
+  $('#libTitle').textContent='Materials Library';
+  const foot=$('#libScrim .modal-foot');
+  foot.innerHTML=`<span class="help" style="margin-right:auto">Materials autofill into formulas. Add IFRA limits &amp; constituents to activate checks.</span><button class="btn" data-close="libScrim">Done</button>`;
+  foot.querySelector('[data-close]').onclick=()=>closeScrim('libScrim');
+}
+
+/* ---------- 9. backup / export / import / csv / print ---------- */
+function exportJson(){
+  const blob=new Blob([JSON.stringify(STATE,null,2)],{type:'application/json'});
+  download(blob,`rozina-workbench-${new Date().toISOString().slice(0,10)}.json`);toast('Backup exported');
+}
+function importJson(file){
+  const rd=new FileReader();rd.onload=()=>{
+    try{const obj=JSON.parse(rd.result);
+      if(!obj.formulas)throw 0;
+      // merge
+      const ids=new Set(STATE.formulas.map(f=>f.id));
+      obj.formulas.forEach(f=>{if(ids.has(f.id))f.id=uid();STATE.formulas.push(f);});
+      const lnames=new Set(STATE.library.map(m=>norm(m.name)));
+      (obj.library||[]).forEach(m=>{if(!lnames.has(norm(m.name)))STATE.library.push(m);});
+      (obj.ifra||[]).forEach(e=>{if(!STATE.ifra.find(x=>x.id===e.id))STATE.ifra.push(e);});
+      markDirty();renderAll();toast('Imported '+obj.formulas.length+' formula(s)');
+    }catch(e){toast('Invalid backup file');}
+  };rd.readAsText(file);
+}
+function exportCsv(){
+  const f=activeFormula();if(!f){toast('No formula');return;}
+  const c=compute(f);
+  const head=['#','Material','Dilution%','Grams','% conc','% in finished','IFRA Cat'+f.ifraCat+' limit%','Status','Cost'];
+  const lines=[`# ${f.name} ${f.code} ${f.ver} — ${(PRODUCTS[f.productType]||{}).label} ${f.productPct}%`,head.join(',')];
+  c.rows.forEach((rc,i)=>{const st=rowStatus(rc);
+    const lim=st.e&&st.e.cat4!=null?st.e.cat4:(st.e?'spec':'');
+    const status=st.kind==='ok'?'OK':st.kind==='warn'?'Near':st.kind==='over'?(st.label==='Prohibited'?'PROHIBITED':'OVER'):st.kind==='info'?(st.label||'declare'):st.kind==='clear'?'not restricted':'';
+    lines.push([i+1,csv(rc.raw.name),rc.dil*100,fmt(rc.raw.g,4),fmt(rc.pctConc*100,4),fmt(rc.finPct,5),lim,status,fmt((num(rc.raw.g)/1000)*rc.cost,2)].join(','));
+  });
+  lines.push('');lines.push('IFRA aggregated (Cat'+f.ifraCat+', finished %)');
+  c.aggList.forEach(a=>lines.push([csv(a.e.name),fmt(a.finPct,5),a.lim!=null?a.lim:'spec/declare',a.status.toUpperCase()].join(',')));
+  download(new Blob([lines.join('\n')],{type:'text/csv'}),`${(f.code||'formula')}-${f.ver||''}.csv`);toast('CSV exported');
+}
+function csv(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+
+/* ---------- 9b. import a formula from .xlsx / .xls / .csv ---------- */
+const HEAD_SYN={
+  name:['material','materials','ingredient','ingredients','raw material','rawmaterial','component','substance','item','name','اسم','المادة','الماده','المكون','المكوّن','مكون','خامة','الخامة','اسم المادة','اسم الماده'],
+  g:['g','gr','gram','grams','gramme','grammes','weight','wt','mass','amount','qty','quantity','grms','الوزن','وزن','جرام','غرام','جم','الكمية','كمية','بالجرام'],
+  pct:['%','percent','percentage','pct','conc','concentration','%conc','% conc','share','ratio','نسبة','النسبة','النسبة المئوية','تركيز','التركيز'],
+  dil:['dilution','dil','dil%','dilution%','strength','solution','تخفيف','التخفيف','قوة','نسبة التخفيف'],
+  cas:['cas','cas no','cas#','cas number','cas-no','رقم كاس','كاس'],
+  cost:['cost','price','cost/kg','price/kg','$/kg','cost per kg','€/kg','سعر','السعر','تكلفة','التكلفة','سعر الكيلو'],
+  note:['note','position','pyramid','t/h/b','thb','layer','phase','طبقة','الطبقة','هرم','المرتبة'],
+  family:['family','olfactive','olfactory','group','accord','عائلة','العائلة','مجموعة','المجموعة']
+};
+const FIELD_LABELS=[['ignore','— ignore —'],['name','Material'],['g','Grams'],['pct','% (concentrate)'],['dil','Dilution %'],['cas','CAS'],['cost','Cost / kg'],['note','Note (T/H/B)'],['family','Family']];
+let IMP=null;
+
+function guessField(h){
+  const n=norm(h).replace(/[._]/g,' ').replace(/\s+/g,' ').trim();
+  if(!n)return 'ignore';
+  for(const [field,list] of Object.entries(HEAD_SYN))if(list.some(s=>n===s))return field;
+  for(const [field,list] of Object.entries(HEAD_SYN))if(list.some(s=>s.length>2&&n.includes(s)))return field;
+  if(n.includes('%'))return 'pct';
+  return 'ignore';
+}
+function impNum(v){
+  if(v==null)return 0;
+  let s=String(v)
+    .replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[,،]/g,'').replace(/[%\s]/g,'').replace(/[^\d.\-]/g,'');
+  return num(s);
+}
+function impNote(v){const n=norm(v);if(!n)return'';
+  if(n[0]==='t'||n.includes('top')||n.includes('قمة')||n.includes('علوي'))return'T';
+  if(n[0]==='h'||n.includes('heart')||n.includes('mid')||n.includes('قلب')||n.includes('وسط'))return'H';
+  if(n[0]==='b'||n.includes('base')||n.includes('قاع')||n.includes('أساس')||n.includes('اساس'))return'B';return'';}
+function parseCSV(text){
+  const rows=[];let row=[],cur='',q=false;
+  text=text.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else{if(ch==='"')q=true;else if(ch===','){row.push(cur);cur='';}
+      else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur='';}else cur+=ch;}
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==''));
+}
+function detectHeader(aoa){
+  let best=0,bestScore=-1,scan=Math.min(aoa.length,12);
+  for(let i=0;i<scan;i++){
+    let score=0;(aoa[i]||[]).forEach(c=>{const v=norm(c);if(!v)return;
+      if(guessField(v)!=='ignore')score+=2; if(isNaN(parseFloat(v)))score+=0.25;});
+    if(score>bestScore){bestScore=score;best=i;}
+  }
+  return best;
+}
+let xlsxLoading=null;
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  if(xlsxLoading)return xlsxLoading;
+  xlsxLoading=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('no XLSX'));
+    s.onerror=()=>rej(new Error('load failed'));
+    document.head.appendChild(s);
+    setTimeout(()=>window.XLSX?res(window.XLSX):rej(new Error('timeout')),12000);
+  });
+  return xlsxLoading;
+}
+function openImport(){renderImportStart();$('#importScrim').classList.add('open');}
+function renderImportStart(){
+  IMP=null;
+  $('#importBody').innerHTML=`
+   <div class="dropzone" id="dropzone">
+     <svg class="dz-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+     <h4>Drop your formula file here</h4>
+     <p>or click to choose · accepts <b>.xlsx</b>, <b>.xls</b>, <b>.csv</b></p>
+   </div>
+   <div class="help" style="margin-top:14px">Your column layout doesn't have to match anything. I'll detect which columns are the material, grams, %, dilution, CAS and cost — English or Arabic headers — then show a preview to confirm before it lands in the workbench. Every material is matched against your library and the IFRA standards automatically.</div>`;
+  $('#importFoot').innerHTML=`<button class="btn" id="impCancel">Cancel</button>`;
+  $('#impCancel').onclick=()=>closeScrim('importScrim');
+  const dz=$('#dropzone');
+  dz.onclick=()=>$('#formulaFile').click();
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};
+  dz.ondragleave=()=>dz.classList.remove('over');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');if(e.dataTransfer.files&&e.dataTransfer.files[0])handleFormulaFile(e.dataTransfer.files[0]);};
+}
+async function handleFormulaFile(file){
+  const fname=file.name||'formula';
+  const ext=(fname.split('.').pop()||'').toLowerCase();
+  $('#importBody').innerHTML='<div class="help" style="padding:30px;text-align:center">Reading <b>'+esc(fname)+'</b>…</div>';
+  try{
+    let sheets;
+    if(ext==='csv'||file.type==='text/csv'){
+      sheets=[{name:'CSV',aoa:parseCSV(await file.text())}];
+    }else{
+      const XLSX=await loadXLSX().catch(()=>null);
+      if(!XLSX){renderXlsxError();return;}
+      const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      sheets=wb.SheetNames.map(sn=>({name:sn,aoa:XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,blankrows:false,defval:''})}));
+    }
+    sheets=sheets.filter(s=>s.aoa&&s.aoa.length);
+    if(!sheets.length){toast('No data found in that file');renderImportStart();return;}
+    IMP={fileName:fname.replace(/\.[^.]+$/,''),sheets,sheetIdx:0};
+    buildImportSheet();renderMapping();
+  }catch(e){toast('Could not read that file');renderImportStart();}
+}
+function renderXlsxError(){
+  $('#importBody').innerHTML=`<div class="banner warnb">Couldn't load the Excel reader (it needs a connection). If you're offline, re-save your sheet as <b>.csv</b> and drop it in — CSV is read locally with no connection needed.</div>
+   <div class="dropzone" id="dropzone"><h4>Choose a .csv instead</h4><p>click to browse</p></div>`;
+  $('#dropzone').onclick=()=>$('#formulaFile').click();
+  $('#importFoot').innerHTML=`<button class="btn" id="impCancel">Cancel</button>`;
+  $('#impCancel').onclick=()=>closeScrim('importScrim');
+}
+function buildImportSheet(){
+  const sh=IMP.sheets[IMP.sheetIdx],aoa=sh.aoa;
+  const hr=detectHeader(aoa);
+  const headers=(aoa[hr]||[]).map(h=>String(h==null?'':h).trim());
+  const ncol=Math.max(headers.length,0,...aoa.slice(hr+1).map(r=>r.length));
+  while(headers.length<ncol)headers.push('');
+  const data=aoa.slice(hr+1).map(r=>{const a=[];for(let i=0;i<ncol;i++)a.push(r[i]!=null?String(r[i]).trim():'');return a;})
+    .filter(r=>r.some(c=>c!==''));
+  const map=headers.map(h=>guessField(h));
+  if(!map.includes('name')){
+    let bestCol=0,bestText=-1;
+    for(let c=0;c<ncol;c++){let txt=0;data.slice(0,20).forEach(r=>{if(r[c]&&isNaN(parseFloat(r[c])))txt++;});if(txt>bestText){bestText=txt;bestCol=c;}}
+    map[bestCol]='name';
+  }
+  if(!map.includes('g')&&!map.includes('pct')){
+    for(let c=0;c<ncol;c++){if(map[c]!=='ignore')continue;let nums=0,tot=0;
+      data.slice(0,20).forEach(r=>{if(r[c]!==''){tot++;if(!isNaN(parseFloat(r[c])))nums++;}});
+      if(tot>0&&nums/tot>0.6){map[c]='g';break;}}
+  }
+  IMP.headers=headers;IMP.data=data;IMP.map=map;IMP.ncol=ncol;
+  if(IMP.fname===undefined)IMP.fname=(sh.name&&!/^(csv|sheet\d*)$/i.test(sh.name))?sh.name:IMP.fileName;
+  IMP.productType=IMP.productType||'edp';IMP.productPct=IMP.productPct||20;
+  IMP.amounts=(map.includes('g')&&map.includes('pct'))?'both':(map.includes('pct')&&!map.includes('g'))?'pct':'g';
+}
+function renderMapping(){
+  const sheetPicker=IMP.sheets.length>1?`<div class="field"><label>Sheet</label><select id="impSheet">${IMP.sheets.map((s,i)=>`<option value="${i}" ${i===IMP.sheetIdx?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>`:'';
+  const ptOpts=Object.entries(PRODUCTS).map(([k,v])=>`<option value="${k}" ${IMP.productType===k?'selected':''}>${v.label}</option>`).join('');
+  const nameCol=IMP.map.indexOf('name');
+  const matRows=nameCol>=0?IMP.data.filter(r=>r[nameCol]&&r[nameCol].trim()):[];
+  let libN=0,ifraN=0;
+  matRows.forEach(r=>{const v=r[nameCol];if(STATE.library.find(m=>norm(m.name)===norm(v)))libN++;else if(matchIfra(v))ifraN++;});
+  const headCells=IMP.headers.map((h,c)=>`<th><select data-col="${c}">${FIELD_LABELS.map(([v,l])=>`<option value="${v}" ${IMP.map[c]===v?'selected':''}>${l}</option>`).join('')}</select><span class="orig">${esc(h||'(col '+(c+1)+')')}</span></th>`).join('');
+  const bodyRows=IMP.data.slice(0,7).map(r=>`<tr>${r.map((cell,c)=>{
+     let cls='';if(IMP.map[c]==='name'&&cell){if(STATE.library.find(m=>norm(m.name)===norm(cell)))cls='matched';else if(matchIfra(cell))cls='ifra';}
+     return `<td class="${cls}">${esc(cell)}</td>`;}).join('')}</tr>`).join('');
+  $('#importBody').innerHTML=`
+   <div class="imp-setup">
+     <div class="field"><label>Formula name</label><input id="impName" value="${esc(IMP.fname||'')}"></div>
+     ${sheetPicker}
+     <div class="field"><label>Product type</label><select id="impPType">${ptOpts}</select></div>
+     <div class="field"><label>Concentrate %</label><input id="impPPct" type="number" min="0" max="100" step="0.5" value="${IMP.productPct}"></div>
+   </div>
+   <label style="font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)">Amounts in the sheet are</label>
+   <div class="imp-radio" id="impAmounts" style="margin:6px 0 14px">
+     <label class="${IMP.amounts==='g'?'on':''}"><input type="radio" name="amt" value="g" ${IMP.amounts==='g'?'checked':''}>Grams (derive %)</label>
+     <label class="${IMP.amounts==='pct'?'on':''}"><input type="radio" name="amt" value="pct" ${IMP.amounts==='pct'?'checked':''}>Percent (grams from batch)</label>
+     <label class="${IMP.amounts==='both'?'on':''}"><input type="radio" name="amt" value="both" ${IMP.amounts==='both'?'checked':''}>Both (grams wins)</label>
+   </div>
+   <label style="font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-soft)">Confirm columns — fix any that look wrong</label>
+   <div class="map-wrap" style="margin-top:6px"><table class="maptab"><thead><tr>${headCells}</tr></thead><tbody>${bodyRows||'<tr><td>No data rows found</td></tr>'}</tbody></table></div>
+   <div class="map-legend">
+     <span><b>${matRows.length}</b> materials detected</span>
+     <span class="dot-ok">●</span><span><b>${libN}</b> matched to your library</span>
+     <span class="dot-ifra">●</span><span><b>${ifraN}</b> matched to IFRA standards</span>
+     ${IMP.data.length>7?'<span>(showing first 7 of '+IMP.data.length+' rows)</span>':''}
+   </div>`;
+  $('#importFoot').innerHTML=`<button class="btn ghost" id="impBack">‹ Back</button><span style="flex:1"></span><button class="btn" id="impCancel">Cancel</button><button class="btn primary" id="impGo">Import ${matRows.length} material${matRows.length===1?'':'s'}</button>`;
+  $('#impBack').onclick=renderImportStart;
+  $('#impCancel').onclick=()=>closeScrim('importScrim');
+  $('#impGo').onclick=doImport;
+  $('#impName').oninput=e=>IMP.fname=e.target.value;
+  $('#impPType').onchange=e=>{IMP.productType=e.target.value;if(PRODUCTS[e.target.value]&&e.target.value!=='custom'){IMP.productPct=PRODUCTS[e.target.value].pct;$('#impPPct').value=IMP.productPct;}};
+  $('#impPPct').oninput=e=>IMP.productPct=num(e.target.value);
+  if($('#impSheet'))$('#impSheet').onchange=e=>{IMP.sheetIdx=+e.target.value;IMP.fname=undefined;buildImportSheet();renderMapping();};
+  $$('#importBody [data-col]').forEach(sel=>sel.onchange=()=>{
+    const v=sel.value,c=+sel.dataset.col;
+    if(v!=='ignore')IMP.map.forEach((m,i)=>{if(i!==c&&m===v)IMP.map[i]='ignore';});
+    IMP.map[c]=v;renderMapping();});
+  $$('#impAmounts input').forEach(r=>r.onchange=()=>{IMP.amounts=r.value;renderMapping();});
+}
+function doImport(){
+  const map=IMP.map,data=IMP.data,idx=f=>map.indexOf(f);
+  const nameC=idx('name'),gC=idx('g'),pctC=idx('pct'),dilC=idx('dil'),casC=idx('cas'),costC=idx('cost'),noteC=idx('note'),famC=idx('family');
+  if(nameC<0){toast('Choose which column is the Material');return;}
+  const rows=[];
+  data.forEach(r=>{
+    const nm=(r[nameC]||'').trim();if(!nm)return;
+    const g=gC>=0?impNum(r[gC]):0;
+    const pct=pctC>=0?impNum(r[pctC]):null;
+    let dil=dilC>=0?impNum(r[dilC]):0;
+    const row={id:uid(),name:nm,libId:null,dil:dil||100,g};
+    if(pct!=null)row._pct=pct;
+    const lib=STATE.library.find(m=>norm(m.name)===norm(nm));
+    if(lib){row.libId=lib.id;if(!dil)row.dil=lib.dil||100;}
+    else{
+      const ifr=matchIfra(nm);if(ifr)row.ifraId=ifr.id;
+      const cost=costC>=0?impNum(r[costC]):0;
+      const fam=famC>=0?(r[famC]||'').trim():'';
+      const note=noteC>=0?impNote(r[noteC]):'';
+      const cas=casC>=0?(r[casC]||'').trim():'';
+      if(cost||fam||note||cas){
+        const nl={id:uid(),name:nm,cas,supplier:'',dil:row.dil,cost,family:fam,note,ifraId:row.ifraId||null,constituents:[]};
+        STATE.library.push(nl);row.libId=nl.id;
+      }
+    }
+    rows.push(row);
+  });
+  if(!rows.length){toast('No named materials found in that column');return;}
+  let amounts=IMP.amounts;
+  const gramsSum=rows.reduce((s,r)=>s+num(r.g),0);
+  const anyPct=rows.some(r=>r._pct!=null);
+  if(amounts!=='pct'&&gramsSum===0&&anyPct)amounts='pct';   // safety fallback
+  let batch,driveBy;
+  if(amounts==='pct'){batch=100;driveBy='pct';rows.forEach(r=>{r.g=round(batch*(r._pct!=null?num(r._pct):0)/100,4);});}
+  else{batch=gramsSum||50;driveBy='g';}
+  const f={id:uid(),name:IMP.fname||'Imported formula',nameAr:'',
+    code:'RZ-'+String(STATE.formulas.length+1).padStart(3,'0'),ver:'v1',
+    date:new Date().toISOString().slice(0,10),perfumer:'',brand:'Rozina Parfums',
+    productType:IMP.productType,productPct:num(IMP.productPct)||20,ifraCat:'4',
+    batch:round(batch,3),driveBy,
+    notes:'Imported from '+IMP.fileName+' on '+new Date().toISOString().slice(0,10)+'.',rows};
+  STATE.formulas.unshift(f);STATE.activeId=f.id;markDirty();
+  closeScrim('importScrim');renderAll();renderDatalist();
+  toast('Imported "'+f.name+'" — '+rows.length+' materials');
+}
+
+/* ---------- 9c. co-perfumer : live AI review + apply ---------- */
+const CP_DIRECTIONS=[
+  'Overall critique','Boost projection & sillage','Improve longevity / fixation','Balance the accord',
+  'Bring under IFRA Cat 4','Lower cost, keep character','Add depth & complexity','Simplify / cut redundancy',
+  'Warmer / more oriental','Fresher / more transparent','Denser for the Gulf market','Suggest a flanker direction'
+];
+const CP_SYSTEM=
+`You are a master perfumer of in-house calibre (Dior/Chanel/IFF level) reviewing a working formula for a niche luxury house (Gulf-facing fine fragrance). `+
+`Be deeply technical and chemistry-grounded; skip all basics. Think in terms of accord architecture, substantivity, top/heart/base balance, diffusion, blooming, fixation, and material interactions. `+
+`Respect IFRA 51st Amendment Category 4 finished-product limits; if a change risks a limit, say so. `+
+`Honour the perfumer's stated directions and any negative constraints exactly. `+
+`Give professional-grade, specific suggestions: new materials (with supplier trade names where useful and a proposed dose), removals, dosage changes, and substitutions with alternatives. `+
+`Express every dose in ‰ of the concentrate (use % only if clearer). Be decisive and concise; no hedging, no filler, no marketing language. `+
+`Respond with ONLY a compact JSON object, no markdown, no preamble: `+
+`{"verdict":"one sentence overall read","comments":["≤4 short technical observations"],`+
+`"edits":[{"action":"add|remove|adjust|substitute","material":"name","amount":"dose for add e.g. 5‰","to":"new dose for adjust","with":"replacement for substitute","note":"T|H|B","family":"olfactive family","reason":"1-2 sentences"}],`+
+`"direction":"one sentence on the forward path or a flanker idea"}. Limit to the 7 highest-impact edits.`;
+
+let CP={thread:[],sel:new Set(),busy:false};
+
+function openCoPerfumer(){
+  const f=activeFormula();
+  if(!f||!f.rows.some(r=>r.name)){toast('Add a few materials first');return;}
+  CP.thread=[];CP.sel=new Set();CP.busy=false;
+  $('#coTitle').textContent='Co-perfumer · '+(f.name||'formula');
+  $('#coReset').onclick=()=>{CP.thread=[];CP.sel=new Set();renderCo();};
+  renderCo();
+  $('#coScrim').classList.add('open');
+}
+function renderCo(){
+  const body=$('#coBody');
+  const threadHTML=CP.thread.map((m,i)=>m.role==='user'
+    ? `<div class="cp-msg cp-user">${esc(m.display||m.text)}</div>`
+    : `<div class="cp-msg cp-asst">${asstHTML(m,i)}</div>`).join('');
+  const intro=CP.thread.length?'':`<div class="cp-intro">
+      <h4>Hand me the formula</h4>
+      <p>Pick one or more directions, add a brief if you like, and I'll come back with technical comments and concrete edits you can apply with a click. Best for brainstorm sketches — be as blunt as you want.</p></div>`;
+  const chips=CP_DIRECTIONS.map(d=>`<button class="cp-chip ${CP.sel.has(d)?'on':''}" data-dir="${esc(d)}">${esc(d)}</button>`).join('');
+  body.innerHTML=`
+    ${intro}
+    ${threadHTML?`<div class="cp-thread">${threadHTML}</div>`:''}
+    <div class="cp-composer">
+      <div class="cp-chips">${chips}</div>
+      <textarea class="cp-ta" id="coInput" placeholder="${CP.thread.length?'Refine — e.g. \u201cmake the drydown less sweet, push the woody-amber\u201d':'Optional brief — e.g. \u201ckeep it on-DNA but louder for 8h, no new restricted materials\u201d'}"></textarea>
+    </div>`;
+  $('#coFoot').innerHTML=`<span class="help" style="margin-right:auto">Runs Claude live · suggestions are advisory — your nose decides</span>
+    <button class="btn" data-close="coScrim">Close</button>
+    <button class="btn primary" id="coSend" ${CP.busy?'disabled':''}>${CP.busy?'Thinking…':(CP.thread.length?'Send':'Ask Claude')}</button>`;
+  $$('#coBody .cp-chip').forEach(b=>b.onclick=()=>{const d=b.dataset.dir;CP.sel.has(d)?CP.sel.delete(d):CP.sel.add(d);b.classList.toggle('on');});
+  $('#coSend').onclick=sendCo;
+  $('#coFoot [data-close]').onclick=()=>closeScrim('coScrim');
+  const ta=$('#coInput');if(ta){ta.focus();ta.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter')sendCo();};}
+  const thr=$('#coBody .cp-thread');if(thr)thr.scrollTop=thr.scrollHeight;
+}
+function asstHTML(m,ti){
+  if(m.error)return `<div class="cp-err">${esc(m.error)}</div>`;
+  const p=m.parsed;
+  if(!p)return `<div class="cp-raw">${esc(m.text||'')}</div>`;
+  let h='';
+  if(p.verdict)h+=`<div class="cp-verdict">${esc(p.verdict)}</div>`;
+  if(Array.isArray(p.comments)&&p.comments.length){
+    h+=`<div class="cp-sec-l">Comments</div><div class="cp-comments">${p.comments.map(c=>`<div class="cp-comment">${esc(c)}</div>`).join('')}</div>`;
+  }
+  if(Array.isArray(p.edits)&&p.edits.length){
+    h+=`<div class="cp-sec-l">Suggested edits</div>`;
+    h+=p.edits.map((e,ei)=>{
+      const act=(e.action||'adjust').toLowerCase();
+      const applied=m.applied&&m.applied.has(ei);
+      let amt='';
+      if(act==='add'&&e.amount)amt=`<span class="amt">${esc(e.amount)}</span>`;
+      else if(act==='adjust'&&(e.to||e.amount))amt=`<span class="amt">→ ${esc(e.to||e.amount)}</span>`;
+      else if(act==='substitute'&&e.with)amt=`<span class="amt">→ ${esc(e.with)}</span>`;
+      const canApply=['add','remove','adjust','substitute'].includes(act);
+      return `<div class="cp-edit ${act} ${applied?'done':''}">
+        <span class="badge">${esc(act)}</span>
+        <div class="ehead">${esc(e.material||e.with||'')}${amt}</div>
+        <div class="ereason">${esc(e.reason||'')}</div>
+        ${canApply?`<button class="btn sm eapply" data-turn="${ti}" data-edit="${ei}" ${applied?'disabled':''}>${applied?'✓ Applied':'Apply'}</button>`:''}
+      </div>`;
+    }).join('');
+  }
+  if(p.direction)h+=`<div class="cp-dir"><b>Forward:</b> ${esc(p.direction)}</div>`;
+  return h||`<div class="cp-raw">${esc(m.text||'')}</div>`;
+}
+function composeUserMsg(){
+  const f=activeFormula();
+  const dirs=[...CP.sel];
+  const brief=($('#coInput')?.value||'').trim();
+  const ask=[dirs.length?('Directions: '+dirs.join('; ')+'.'):'',brief].filter(Boolean).join(' ')||'Give an overall critique and the highest-impact improvements.';
+  const display=[dirs.join(' · '),brief].filter(Boolean).join('\n')||'Overall critique';
+  const text=ask+'\n\n'+serializeFormula(f)+'\n\nReturn the JSON contract only.';
+  return {role:'user',text,display};
+}
+function serializeFormula(f){
+  const c=compute(f);
+  const load=c.rows.reduce((a,r)=>a+r.neat,0)*100;
+  let s=`FORMULA "${f.name||'untitled'}" — ${(PRODUCTS[f.productType]||{}).label||f.productType}, concentrate ${f.productPct}% of finished, IFRA category ${f.ifraCat}.\n`;
+  s+=`Concentrate ${fmt(c.G,2)} g; active aroma load ${fmt(load,1)}% of concentrate.\n`;
+  s+=`Rows [material | % of concentrate | ‰ | dilution% | note | family | str=odor strength (Linalool 100) | vol=volatility (Poucher 1-100) | IFRA]:\n`;
+  c.rows.forEach(rc=>{
+    if(!rc.raw.name)return;
+    const st=rowStatus(rc);
+    let ifra='not restricted';
+    if(st.e){ifra=st.e.cat4!=null?`${st.e.name.split(' (')[0]} ${fmt(rc.finPct,3)}% vs ${st.e.cat4}% [${st.kind}]`:`${st.e.name.split(' (')[0]} spec/declare`;}
+    else if(rc.constituents&&rc.constituents.length)ifra='carries restricted constituents';
+    s+=`- ${rc.raw.name} | ${fmt(rc.pctConc*100,2)}% | ${fmt(rc.pctConc*1000,1)}‰ | ${fmt(rc.dil*100,0)}% | ${rc.note||'-'} | ${rc.family||'-'} | str ${fmt(rc.strength,0)} vol ${fmt(rc.vol,0)} | ${ifra}\n`;
+  });
+  if(c.aggList.length)s+=`Aggregated IFRA Cat ${f.ifraCat} (finished %): `+c.aggList.map(a=>`${a.e.name.split(' (')[0]} ${fmt(a.finPct,3)}/${a.lim==null?'spec':a.lim}`).join('; ')+`.\n`;
+  if((f.notes||'').trim())s+=`Perfumer notes: ${f.notes.trim()}\n`;
+  return s;
+}
+async function sendCo(){
+  if(CP.busy)return;
+  const f=activeFormula();if(!f)return;
+  const um=composeUserMsg();
+  CP.thread.push(um);
+  CP.sel=new Set();CP.busy=true;
+  CP.thread.push({role:'assistant',pending:true});
+  renderCo();
+  // build API messages (cap history, keep formula context fresh in last user msg)
+  const msgs=CP.thread.filter(m=>!m.pending).slice(-6).map(m=>({role:m.role,content:m.text||JSON.stringify(m.parsed||'')}));
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:CP_SYSTEM,messages:msgs})
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const text=(data.content||[]).map(b=>b.type==='text'?b.text:'').join('\n').trim();
+    const parsed=parseCo(text);
+    CP.thread=CP.thread.filter(m=>!m.pending);
+    CP.thread.push({role:'assistant',text,parsed,applied:new Set()});
+  }catch(err){
+    CP.thread=CP.thread.filter(m=>!m.pending);
+    CP.thread.push({role:'assistant',error:'Couldn\u2019t reach Claude ('+(err.message||'network')+'). This panel runs only inside the Claude app/site with a connection — a downloaded offline copy can\u2019t call the model.'});
+  }
+  CP.busy=false;renderCo();wireApply();
+}
+function parseCo(text){
+  if(!text)return null;
+  let t=text.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  const i=t.indexOf('{'),j=t.lastIndexOf('}');
+  if(i>=0&&j>i)t=t.slice(i,j+1);
+  try{return JSON.parse(t);}catch(e){return null;}
+}
+function wireApply(){
+  $$('#coBody .eapply').forEach(b=>b.onclick=()=>{
+    const turn=CP.thread[+b.dataset.turn],edit=turn&&turn.parsed&&turn.parsed.edits[+b.dataset.edit];
+    if(!edit)return;
+    applyEdit(edit);
+    turn.applied.add(+b.dataset.edit);
+    markDirty();renderSheetSoft();renderCo();wireApply();
+    toast(edit.action+': '+(edit.material||edit.with||''));
+  });
+}
+function cpTotalG(f){return f.rows.reduce((a,r)=>a+num(r.g),0)||num(f.batch)||100;}
+function toGrams(str,f){
+  if(str==null||str==='')return null;
+  const s=String(str);
+  const m=s.match(/(-?[\d.]+)\s*(‰|%|g|gram|grams|gr)?/i);
+  if(!m)return null;
+  const val=parseFloat(m[1]);if(!isFinite(val))return null;
+  const unit=(m[2]||'').toLowerCase();
+  if(unit==='g'||unit==='gr'||unit.startsWith('gram'))return round(val,4);
+  const pct=unit==='‰'?val/10:val;            // bare or % => % of concentrate
+  return round(cpTotalG(f)*pct/100,4);
+}
+function resolveRowMeta(row){
+  const lib=STATE.library.find(m=>norm(m.name)===norm(row.name));
+  if(lib){row.libId=lib.id;if(!row.dil)row.dil=lib.dil||100;row.ifraId=undefined;}
+  else{row.libId=null;const ifr=matchIfra(row.name);row.ifraId=ifr?ifr.id:undefined;}
+}
+function applyEdit(e){
+  const f=activeFormula();if(!f)return;
+  const act=(e.action||'adjust').toLowerCase();
+  const findRow=nm=>{const n=norm(nm);return f.rows.find(r=>norm(r.name)===n)||f.rows.find(r=>r.name&&(norm(r.name).includes(n)||n.includes(norm(r.name))));};
+  if(act==='add'){
+    const g=toGrams(e.amount,f)??round(cpTotalG(f)*0.01,4);
+    const row={id:uid(),name:e.material||'New material',libId:null,dil:100,g};
+    resolveRowMeta(row);
+    if(!row.libId&&(e.note||e.family)){
+      const nl={id:uid(),name:row.name,cas:'',supplier:'',dil:100,cost:0,
+        family:e.family||'',note:(e.note||'').toString().toUpperCase().slice(0,1),
+        ifraId:row.ifraId||null,constituents:[]};
+      STATE.library.push(nl);row.libId=nl.id;renderDatalist();
+    }
+    f.rows.push(row);
+  }else if(act==='remove'){
+    const r=findRow(e.material);if(r)f.rows.splice(f.rows.indexOf(r),1);
+  }else if(act==='adjust'){
+    const r=findRow(e.material);const g=toGrams(e.to||e.amount,f);
+    if(r&&g!=null)r.g=g;
+  }else if(act==='substitute'){
+    const r=findRow(e.material);
+    if(r){r.name=e.with||r.name;resolveRowMeta(r);}
+  }
+  if(f.driveBy==='pct'){const G=cpTotalG(f);f.rows.forEach(r=>r._pct=G>0?round(num(r.g)/G*100,4):0);}
+}
+
+/* ---------- 10. modals + events ---------- */
+function closeScrim(id){$('#'+id).classList.remove('open');}
+function openRail(){$('#rail').classList.add('open');}
+function closeRail(){$('#rail').classList.remove('open');}
+function wireGlobal(){
+  $('#newBtn').onclick=newFormula;
+  $('#dupBtn').onclick=duplicateFormula;
+  $('#verBtn').onclick=newVersion;
+  $('#delBtn').onclick=deleteFormula;
+  $('#railSearch').oninput=renderRail;
+  $('#libBtn').onclick=openLib;
+  $('#libAddBtn').onclick=()=>editMaterial(null);
+  $('#dataBtn').onclick=()=>{
+    renderSyncPanel();
+    $('#storageNote').innerHTML= (storageMode==='persistent'||storageMode==='local')
+      ? '✓ <b>Auto-save is on'+(storageMode==='local'?' (this browser).':' .')+'</b> Your work persists between sessions on this device. Connect cloud sync below to have it on every device, and still export a backup before big changes.'
+      : '⚠︎ <b>This copy isn\'t auto-saving.</b> You\'re likely viewing a sandboxed/offline file. Use <b>Export full backup</b> to save your work to a file you own, and <b>Import</b> to reload it — or connect cloud sync below.';
+    $('#dataScrim').classList.add('open');
+  };
+  $('#exportJson').onclick=exportJson;
+  $('#exportCsv').onclick=exportCsv;
+  $('#printBtn').onclick=()=>{closeScrim('dataScrim');setTimeout(()=>window.print(),200);};
+  $('#importJsonBtn').onclick=()=>$('#importFile').click();
+  $('#importFile').onchange=e=>{if(e.target.files[0])importJson(e.target.files[0]);e.target.value='';};
+  $('#importBtn').onclick=openImport;
+  $('#formulaFile').onchange=e=>{if(e.target.files[0])handleFormulaFile(e.target.files[0]);e.target.value='';};
+  $('#menuToggle').onclick=openRail;
+  $$('[data-close]').forEach(b=>b.onclick=()=>closeScrim(b.dataset.close));
+  $$('.scrim').forEach(s=>s.addEventListener('mousedown',e=>{if(e.target===s)closeScrim(s.id);}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.scrim.open').forEach(s=>closeScrim(s.id));});
+  $('#main').addEventListener('click',()=>closeRail());
+}
+
+/* ---------- 11. boot ---------- */
+function renderSyncPanel(err){
+  const box=$('#syncPanel');if(!box)return;
+  const tokenUrl='https://github.com/settings/tokens/new?scopes=gist&description=Rozina%20Workbench';
+  if(SYNC.enabled){
+    box.className='sync-box on';
+    const gistUrl='https://gist.github.com/'+SYNC.gistId;
+    box.innerHTML=`
+      <div class="sync-head"><span class="sync-dot ok"></span><span class="stt">Cloud sync is on</span>
+        <span class="help">${SYNC.lastSync?'last synced '+new Date(SYNC.lastSync).toLocaleString():''}</span></div>
+      <p class="help">Your whole workbench (formulas, materials, IFRA edits) is mirrored to a private GitHub gist. Open this app on any device, connect with the same token, and you'll have everything.</p>
+      <div class="sync-row">
+        <button class="btn sm primary" id="syncNow">⟳ Sync now</button>
+        <button class="btn sm" id="syncPull">↓ Pull latest from cloud</button>
+        <a class="btn sm" href="${gistUrl}" target="_blank" rel="noopener">Open gist ↗</a>
+        <button class="btn sm ghost" id="syncOff" style="margin-left:auto;color:var(--over)">Disconnect</button>
+      </div>
+      ${err?`<div class="sync-note" style="color:var(--over)">⚠︎ ${esc(err)}</div>`:''}
+      <div class="sync-note">Last-write-wins: if you edit on two devices, hit <b>Pull latest</b> on the second one first. The token is stored only on this device and is never written into the gist.</div>`;
+    $('#syncNow').onclick=ghPushNow;
+    $('#syncPull').onclick=syncPullNow;
+    $('#syncOff').onclick=()=>{if(confirm('Disconnect cloud sync and wipe the token from this device? Your gist and data stay intact.'))syncDisconnect();};
+  }else{
+    box.className='sync-box';
+    box.innerHTML=`
+      <div class="sync-head"><span class="sync-dot ${err?'err':''}"></span><span class="stt">Cloud sync — off</span></div>
+      <ol class="sync-steps">
+        <li>Create a free GitHub token (it pre-selects the only scope needed, <b>gist</b>): <a href="${tokenUrl}" target="_blank" rel="noopener">generate token ↗</a></li>
+        <li>Click <b>Generate token</b> at the bottom of that page, copy it, paste below, and connect.</li>
+      </ol>
+      <div class="sync-row">
+        <input id="syncToken" type="password" placeholder="ghp_… paste your gist-scoped token" autocomplete="off" spellcheck="false">
+        <button class="btn sm primary" id="syncGo">Connect</button>
+      </div>
+      ${err?`<div class="sync-note" style="color:var(--over)">⚠︎ ${esc(err)}${/fetch|network|Failed/i.test(err)?' — if you\'re running this inside Claude, the sandbox can block outside calls. Download the file (or host it free on GitHub Pages) and open it directly, then connect.':''}</div>`:''}
+      <div class="sync-note"><b>What the token can touch:</b> only your gists — nothing else in your GitHub account. Stored locally in this app, sent only to api.github.com, never saved into the gist. <b>Disconnect</b> wipes it.</div>`;
+    const go=()=>syncConnect($('#syncToken').value);
+    $('#syncGo').onclick=go;
+    $('#syncToken').onkeydown=e=>{if(e.key==='Enter')go();};
+  }
+}
+async function boot(){
+  wireGlobal();
+  await loadSync();
+  const saved=await storage.load();
+  if(saved&&saved.formulas&&saved.formulas.length){
+    STATE=saved;
+    if(!STATE.ifra||!STATE.ifra.length)STATE.ifra=IFRA_SEED;
+    if(!STATE.activeId||!STATE.formulas.find(f=>f.id===STATE.activeId))STATE.activeId=STATE.formulas[0].id;
+  }else{
+    STATE.ifra=IFRA_SEED;
+    STATE.library=seedLibrary();
+    const samp=sampleFormula(STATE.library);
+    STATE.formulas=[samp];STATE.activeId=samp.id;
+  }
+  setChip(storageMode==='memory'?'memory':'saved');
+  renderAll();
+  // pull newer cloud copy on launch (cross-device)
+  if(SYNC.enabled&&SYNC.token&&SYNC.gistId){
+    setCloud('syncing');
+    try{
+      const remote=await ghPullState();
+      const rT=(remote&&remote._meta&&remote._meta.updatedAt)||0;
+      if(remote&&Array.isArray(remote.formulas)&&remote.formulas.length&&rT>localUpdatedAt()){
+        STATE=remote;if(!STATE.ifra||!STATE.ifra.length)STATE.ifra=IFRA_SEED;
+        if(!STATE.activeId||!STATE.formulas.find(f=>f.id===STATE.activeId))STATE.activeId=STATE.formulas[0].id;
+        await storage.save(STATE);renderAll();renderDatalist();
+      }
+      SYNC.lastSync=Date.now();await saveSync();setCloud('synced');
+    }catch(e){setCloud('error',e.message);}
+  }
+}
+boot();
+</script>
+</body>
+</html>
